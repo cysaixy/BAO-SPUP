@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, saveTicket, savedTickets } from '../api.js';
+import { BrandFooter, BrandHeader, HelpLink } from '../components/Brand.jsx';
 
 const CLIENT_TYPES = [
   { value: 'student', label: 'Student / Parent', idLabel: 'Student ID' },
@@ -36,16 +37,18 @@ export default function TakeNumber() {
     }
   }
 
-  const input = 'w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-blue-700 focus:outline-none';
+  const input = 'w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-brand-700 focus:outline-none';
 
   return (
+    <>
+    <BrandHeader title="Take a number" subtitle="Business Affairs Office queue · get your number, then go to class while you wait." />
     <main className="mx-auto max-w-md p-5">
-      <h1 className="text-2xl font-bold text-blue-900">BAO Queue</h1>
-      <p className="mb-5 text-sm text-slate-600">Business Affairs Office · SPUP Tuguegarao</p>
+      <div className="mb-5 h-1 w-16 rounded bg-gold-400" />
+      <p className="-mt-3 mb-5 text-right"><HelpLink section="payers" /></p>
 
       {mine.length > 0 && (
-        <div className="mb-5 rounded-lg bg-blue-50 p-3 text-sm">
-          You have a ticket on this phone. {mine.map((c) => <Link key={c} to={`/t/${c}`} className="ml-1 font-semibold text-blue-800 underline">View</Link>)}
+        <div className="mb-5 rounded-lg bg-brand-50 p-3 text-sm">
+          You have a ticket on this phone. {mine.map((c) => <Link key={c} to={`/t/${c}`} className="ml-1 font-semibold text-brand-800 underline">View</Link>)}
         </div>
       )}
 
@@ -55,7 +58,7 @@ export default function TakeNumber() {
           <div className="grid grid-cols-3 gap-2">
             {CLIENT_TYPES.map((t) => (
               <button type="button" key={t.value} onClick={() => setForm((f) => ({ ...f, clientType: t.value }))}
-                className={`rounded-lg border px-2 py-2 text-sm ${form.clientType === t.value ? 'border-blue-800 bg-blue-800 text-white' : 'border-slate-300 bg-white'}`}>
+                className={`rounded-lg border px-2 py-2 text-sm ${form.clientType === t.value ? 'border-brand-800 bg-brand-800 text-white' : 'border-slate-300 bg-white'}`}>
                 {t.label}
               </button>
             ))}
@@ -100,10 +103,12 @@ export default function TakeNumber() {
 
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-        <button disabled={busy} className="w-full rounded-lg bg-blue-800 py-3 font-semibold text-white disabled:opacity-60">
+        <button disabled={busy} className="w-full rounded-lg bg-brand-800 py-3 font-semibold text-white shadow-sm ring-2 ring-gold-400/0 hover:bg-brand-700 hover:ring-gold-400 disabled:opacity-60">
           {busy ? 'Getting your number…' : 'Get my number'}
         </button>
       </form>
     </main>
+    <BrandFooter />
+    </>
   );
 }

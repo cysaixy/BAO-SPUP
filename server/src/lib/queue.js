@@ -9,17 +9,24 @@ export const formatNumber = (prefix, n) => `${prefix}-${String(n).padStart(3, '0
 
 const newCode = () => randomBytes(6).toString('base64url');
 
-/** Creates a ticket with the next number for the service, atomically. */
-export async function createTicket({ serviceId, transactionTypeId, clientType, clientIdNo, clientName, contactNo }) {
-  const db = await pool.connect();
+/**
+ * Creates a ticket with the next number for the service, atomically.
+ * Options: db (run inside the caller's transaction), ignoreCutoff (walk-ins, transfers),
+ * sortTime (keeps a transferred client's place), transferredFromId.
+ */
+export async function createTicket(
+  { serviceId, transactionTypeId, clientType, clientIdNo, clientName, contactNo },
+  { db: outer, ignoreCutoff = false, sortTime = null, transferredFromId = null } = {},
+) {
+  const db = outer ?? (await pool.connect());
   try {
-    await db.query('BEGIN');
+    if (!outer) await db.query('BEGIN');
     const svc = await db.query(
       'SELECT id, prefix, cutoff_time, (LOCALTIME > cutoff_time) AS past_cutoff FROM services WHERE id = $1 AND is_active',
       [serviceId],
     );
     if (!svc.rows[0]) throw httpError(404, 'Service not found');
-    if (svc.rows[0].past_cutoff) throw httpError(409, 'This service has stopped accepting tickets for today');
+    if (svc.rows[0].past_cutoff && !ignoreCutoff) throw httpError(409, 'This service has stopped accepting tickets for today');
 
     if (transactionTypeId) {
       const tt = await db.query('SELECT 1 FROM transaction_types WHERE id = $1 AND service_id = $2 AND is_active', [transactionTypeId, serviceId]);
@@ -36,18 +43,34 @@ export async function createTicket({ serviceId, transactionTypeId, clientType, c
     );
     const { rows } = await db.query(
       `INSERT INTO tickets (ticket_code, service_id, transaction_type_id, queue_number,
-                            client_type, client_id_no, client_name, contact_no)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ticket_code`,
+                            client_type, client_id_no, client_name, contact_no, sort_time, transferred_from_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8, COALESCE($9, now()), $10) RETURNING id, ticket_code`,
       [newCode(), serviceId, transactionTypeId || null, counter.rows[0].last_number,
-       clientType, clientIdNo || null, clientName, contactNo || null],
+       clientType, clientIdNo || null, clientName, contactNo || null, sortTime, transferredFromId],
     );
-    await db.query('COMMIT');
+    if (!outer) await db.query('COMMIT');
     return rows[0].ticket_code;
   } catch (err) {
-    await db.query('ROLLBACK');
+    if (!outer) await db.query('ROLLBACK');
     if (err.code === '23505' && err.constraint === 'one_active_ticket_per_service') {
-      throw httpError(409, 'You already have an active ticket for this service');
+      throw httpError(409, outer ? 'This client already has an active ticket for that service' : 'You already have an active ticket for this service');
     }
+    throw err;
+  } finally {
+    if (!outer) db.release();
+  }
+}
+
+/** Runs fn(db) inside a transaction. */
+export async function withTx(fn) {
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    const result = await fn(db);
+    await db.query('COMMIT');
+    return result;
+  } catch (err) {
+    await db.query('ROLLBACK');
     throw err;
   } finally {
     db.release();

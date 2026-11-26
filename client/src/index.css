@@ -1,1 +1,39 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Sans:wght@400;500;700&family=Montserrat:wght@600;800&display=swap");
 @import "tailwindcss";
+
+/* SPUP theme, matched to spup.edu.ph: deep Paulinian green and gold */
+@theme {
+  --color-brand-50: #eef6f1;
+  --color-brand-100: #d3e9dc;
+  --color-brand-200: #a6d2b9;
+  --color-brand-300: #6fb38e;
+  --color-brand-400: #2f8a5a;
+  --color-brand-500: #0d7a42;
+  --color-brand-600: #036635; /* SPUP heading green */
+  --color-brand-700: #02582d;
+  --color-brand-800: #004924; /* SPUP header green */
+  --color-brand-900: #00381c;
+
+  --color-gold-100: #fff6d1;
+  --color-gold-300: #ffdc55;
+  --color-gold-400: #ffcc04; /* SPUP gold */
+  --color-gold-500: #e6b800;
+  --color-gold-700: #7a6200;
+
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-wordmark: "Cinzel", "Trajan Pro", Georgia, serif;
+}
+
+body {
+  background: #fff;
+  color: #2b3a2f;
+}
+
+/* Fine diagonal texture used on the SPUP header and footer */
+.spup-texture {
+  background-color: var(--color-brand-800);
+  background-image:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.08) 0 2px, transparent 2px 6px);
+}

@@ -1,16 +1,31 @@
 # BAO Queuing System (PERN)
 
-Web queue for the SPUP Business Affairs Office. Sprint 0–1 scaffold: database schema, services and tickets API, and the client "take a number" and ticket pages.
+Web queue for the Business Affairs Office of St. Paul University Philippines. Clients scan a QR poster, take a number on their phone, and wait anywhere; staff call numbers from a dashboard; a TV shows who is being served.
 
-## Setup
+## What's in it
+
+| Screen | Address | Who |
+|---|---|---|
+| Take a number | `/` | Students, parents, employees, visitors |
+| Ticket page (live position, alerts, calendar reminder, cancel) | `/t/<code>` | The client |
+| Staff dashboard (call, serve, recall, skip, put back, transfer, walk-in) | `/staff` | BAO staff |
+| Admin (reports, services, staff accounts, settings) | `/admin` | Administrator |
+| TV "Now Serving" display | `/display` | BAO TV |
+| QR poster to print | `/qr` | BAO entrance |
+| Help guide | `/help` | Everyone |
+
+Live updates use Socket.IO. Alerts use Web Push (installable PWA) plus an Add to Calendar reminder for every phone.
+
+## Run it on your computer
 
 1. Create a free PostgreSQL database (Supabase or Neon) and copy its connection string.
 2. Server:
    ```
    cd server
-   copy .env.example .env      # then paste DATABASE_URL
+   copy .env.example .env      # paste DATABASE_URL, set JWT_SECRET to a long random text
    npm install
-   npm run db:migrate          # creates tables and seeds the 4 services
+   npm run push:keys           # adds the push-alert keys to .env
+   npm run db:migrate          # creates/updates tables and seeds the 4 services
    npm run dev                 # http://localhost:4000
    ```
 3. Client (new terminal):
@@ -19,33 +34,57 @@ Web queue for the SPUP Business Affairs Office. Sprint 0–1 scaffold: database 
    npm install
    npm run dev                 # http://localhost:5173
    ```
+4. Create the first admin, then make the other accounts from the Admin screen:
+   ```
+   cd server
+   npm run user:create -- admin <password> admin "BAO Admin"
+   ```
 
-## Staff accounts
+Set the database time zone once (Supabase SQL editor): `ALTER DATABASE postgres SET timezone TO 'Asia/Manila';`
 
-Create staff from the `server` folder (service prefix A, C, R or P, then window number):
+## Tests (Sprint 6)
+
+With the server running:
 
 ```
-npm run user:create -- cashier1 <password> staff "Ana Cruz" C 1
-npm run user:create -- admin <password> admin "BAO Admin"
+cd server
+npm test                 # 12 API + live-update tests on a temporary test service (real queues are not touched)
+npm run loadtest -- 200  # 200 people taking a number at the same moment: checks unique, consecutive numbers and speed
 ```
 
-Staff log in at http://localhost:5173/staff/login. Running the command again with the same username updates that account.
+Last results: 12/12 tests passed; 200 simultaneous tickets in about 7 s with no duplicate numbers.
 
-## API so far
+## Put it online (free)
+
+1. **API on Render**: New → Blueprint → this repository (uses `render.yaml`). Set `DATABASE_URL`, `CLIENT_ORIGIN` (your Vercel address) and the two `VAPID_*` keys from your `server/.env`.
+2. **Client on Vercel**: import the repository, root directory `client`. Environment variables: `VITE_API_URL` = your Render address (e.g. `https://bao-queue-api.onrender.com`), `VITE_PUBLIC_URL` = your Vercel address (used by the QR poster).
+3. Open `/qr` on the live site and print the poster.
+
+Note: Render's free plan sleeps after 15 minutes without visits; the first visit after that takes up to a minute. Open the site before office hours.
+
+## Main API
 
 | Method | Endpoint | Does |
 |---|---|---|
-| GET | /api/services | Public services with transaction types |
-| POST | /api/tickets | Create a ticket `{clientType, serviceId, transactionTypeId, clientName, clientIdNo \| contactNo}` |
+| GET | /api/services | Services and transactions clients can choose |
+| POST | /api/tickets | Take a number |
 | GET | /api/tickets/:code | Status, position, now serving, estimated wait |
-| GET | /api/queue/now-serving | Now serving + next 3 per service |
-| POST | /api/auth/login | Staff login, returns JWT |
-| GET | /api/staff/queue | My current client, waiting list, skipped, today's counts |
-| POST | /api/staff/call-next | Call the next waiting ticket in my service |
-| PATCH | /api/staff/tickets/:id | `{action}`: serve, skip, recall, requeue (skipped → 3 places back) |
-| POST | /api/staff/tickets/:id/transfer | `{toServiceId}`: move client to another service, keeping their place |
-| POST | /api/staff/walk-in | Add a walk-in (ignores cutoff) |
+| POST | /api/tickets/:code/cancel | Client gives up the number |
+| POST | /api/tickets/:code/push | Save the phone's alert subscription |
+| GET | /api/tickets/:code/calendar.ics | Calendar reminder |
+| GET | /api/queue/now-serving | TV display data (numbers only) |
+| POST | /api/auth/login | Staff/admin login |
+| GET | /api/staff/queue | Dashboard data |
+| POST | /api/staff/call-next | Call the next client |
+| PATCH | /api/staff/tickets/:id | serve, skip, recall, requeue |
+| POST | /api/staff/tickets/:id/transfer | Move client to another service, keeping their place |
+| POST | /api/staff/walk-in | Add a client without a phone |
+| GET/PATCH | /api/admin/services, /api/admin/settings | Manage services and office rules |
+| GET/POST/PATCH | /api/admin/users | Manage staff accounts |
+| GET | /api/admin/reports?from=&to= | Daily/period reports |
 
-## Next sprints
+Realtime events: `queue:updated`, `ticket:called`, `ticket:near`, `ticket:transferred`.
 
-Socket.IO and TV display (Sprint 3), PWA, push and rotating QR (4), admin screens and reports (5).
+## Privacy (RA 10173)
+
+The TV shows numbers only. Client names, IDs and phone numbers are removed automatically after the retention period set in Admin → Office settings (default 30 days); counts stay for reports.

@@ -18,47 +18,47 @@ export async function createTicket(
   { serviceId, transactionTypeId, clientType, clientIdNo, clientName, contactNo },
   { db: outer, ignoreCutoff = false, sortTime = null, transferredFromId = null } = {},
 ) {
-  const db = outer ?? (await pool.connect());
+  const db = outer ?? pool;
+  // One statement does the checks, takes the next number and inserts the ticket. The counter row is
+  // locked only while this statement runs (milliseconds), not across network round trips, so many
+  // clients can take numbers at the same moment without waiting in single file. It is atomic: if the
+  // insert fails (e.g. duplicate active ticket), the number is not used up.
+  let rows;
   try {
-    if (!outer) await db.query('BEGIN');
-    const svc = await db.query(
-      'SELECT id, prefix, cutoff_time, (LOCALTIME > cutoff_time) AS past_cutoff FROM services WHERE id = $1 AND is_active',
-      [serviceId],
-    );
-    if (!svc.rows[0]) throw httpError(404, 'Service not found');
-    if (svc.rows[0].past_cutoff && !ignoreCutoff) throw httpError(409, 'This service has stopped accepting tickets for today');
-
-    if (transactionTypeId) {
-      const tt = await db.query('SELECT 1 FROM transaction_types WHERE id = $1 AND service_id = $2 AND is_active', [transactionTypeId, serviceId]);
-      if (!tt.rows[0]) throw httpError(400, 'Invalid transaction type for this service');
-    }
-
-    const counter = await db.query(
-      `INSERT INTO daily_counters (service_id, queue_date, last_number)
-       VALUES ($1, CURRENT_DATE, 1)
-       ON CONFLICT (service_id, queue_date)
-       DO UPDATE SET last_number = daily_counters.last_number + 1
-       RETURNING last_number`,
-      [serviceId],
-    );
-    const { rows } = await db.query(
-      `INSERT INTO tickets (ticket_code, service_id, transaction_type_id, queue_number,
+    ({ rows } = await db.query(
+      `WITH svc AS (
+         SELECT s.id FROM services s
+         WHERE s.id = $2 AND s.is_active AND ($10::boolean OR LOCALTIME <= s.cutoff_time)
+           AND ($3::int IS NULL OR EXISTS (
+                 SELECT 1 FROM transaction_types tt WHERE tt.id = $3 AND tt.service_id = s.id AND tt.is_active))
+       ), counter AS (
+         INSERT INTO daily_counters (service_id, queue_date, last_number)
+         SELECT id, CURRENT_DATE, 1 FROM svc
+         ON CONFLICT (service_id, queue_date) DO UPDATE SET last_number = daily_counters.last_number + 1
+         RETURNING last_number
+       )
+       INSERT INTO tickets (ticket_code, service_id, transaction_type_id, queue_number,
                             client_type, client_id_no, client_name, contact_no, sort_time, transferred_from_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8, COALESCE($9, now()), $10) RETURNING id, ticket_code`,
-      [newCode(), serviceId, transactionTypeId || null, counter.rows[0].last_number,
-       clientType, clientIdNo || null, clientName, contactNo || null, sortTime, transferredFromId],
-    );
-    if (!outer) await db.query('COMMIT');
-    return rows[0].ticket_code;
+       SELECT $1, $2, $3, counter.last_number, $4, $5, $6, $7, COALESCE($8::timestamptz, now()), $9
+       FROM counter
+       RETURNING ticket_code`,
+      [newCode(), serviceId, transactionTypeId || null, clientType, clientIdNo || null, clientName,
+       contactNo || null, sortTime, transferredFromId, ignoreCutoff],
+    ));
   } catch (err) {
-    if (!outer) await db.query('ROLLBACK');
     if (err.code === '23505' && err.constraint === 'one_active_ticket_per_service') {
       throw httpError(409, outer ? 'This client already has an active ticket for that service' : 'You already have an active ticket for this service');
     }
     throw err;
-  } finally {
-    if (!outer) db.release();
   }
+  if (rows[0]) return rows[0].ticket_code;
+
+  // Nothing inserted: find out why, for a clear message
+  const { rows: [s] } = await db.query(
+    'SELECT is_active, (LOCALTIME > cutoff_time) AS past_cutoff FROM services WHERE id = $1', [serviceId]);
+  if (!s || !s.is_active) throw httpError(404, 'Service not found');
+  if (s.past_cutoff && !ignoreCutoff) throw httpError(409, 'This service has stopped accepting tickets for today');
+  throw httpError(400, 'Invalid transaction type for this service');
 }
 
 /** Runs fn(db) inside a transaction. */
@@ -89,7 +89,18 @@ export async function getTicketStatus(code) {
                  AND w.status = 'waiting' AND (w.sort_time, w.id) < (t.sort_time, t.id)) AS ahead,
             (SELECT c.queue_number FROM tickets c
                WHERE c.service_id = t.service_id AND c.queue_date = t.queue_date AND c.status IN ('called','served')
-               ORDER BY c.called_at DESC NULLS LAST LIMIT 1) AS now_serving
+               ORDER BY c.called_at DESC NULLS LAST LIMIT 1) AS now_serving,
+            (SELECT c.window_no FROM tickets c
+               WHERE c.id = t.id AND c.status = 'called') AS called_window,
+            -- Feedback loop: today's real average service time (last 20 served), when there's enough data
+            (SELECT CASE WHEN count(*) >= 3 THEN avg(EXTRACT(EPOCH FROM (r.served_at - r.called_at)) / 60) END
+               FROM (SELECT served_at, called_at FROM tickets
+                     WHERE service_id = t.service_id AND queue_date = t.queue_date AND status = 'served'
+                       AND called_at IS NOT NULL ORDER BY served_at DESC LIMIT 20) r) AS actual_avg_minutes,
+            -- How many windows have been calling this service in the last 30 minutes
+            (SELECT count(DISTINCT served_by)::int FROM tickets
+               WHERE service_id = t.service_id AND queue_date = t.queue_date
+                 AND called_at > now() - interval '30 minutes') AS open_windows
      FROM tickets t
      JOIN services s ON s.id = t.service_id
      LEFT JOIN transaction_types tt ON tt.id = t.transaction_type_id
@@ -99,8 +110,13 @@ export async function getTicketStatus(code) {
   const t = rows[0];
   if (!t) return null;
   const waiting = t.status === 'waiting';
-  const estMinutes = waiting ? Math.round(t.ahead * Number(t.avg_service_minutes)) : 0;
+  const perClient = Number(t.actual_avg_minutes ?? t.avg_service_minutes);
+  const windows = Math.max(1, t.open_windows || 1);
+  const estMinutes = waiting ? Math.round((t.ahead * perClient) / windows) : 0;
   return {
+    id: t.id,
+    serviceId: t.service_id,
+    windowNo: t.called_window,
     code: t.ticket_code,
     number: formatNumber(t.prefix, t.queue_number),
     status: t.status,
@@ -110,6 +126,7 @@ export async function getTicketStatus(code) {
     position: waiting ? t.ahead + 1 : null,
     nowServing: t.now_serving ? formatNumber(t.prefix, t.now_serving) : null,
     estimatedWaitMinutes: estMinutes,
+    estimatedTurnAt: waiting ? new Date(Date.now() + estMinutes * 60000).toISOString() : null,
     comeBackBy: waiting ? new Date(Date.now() + Math.max(estMinutes - 10, 0) * 60000).toISOString() : null,
     transferredTo: t.transferred_to,
     createdAt: t.created_at,

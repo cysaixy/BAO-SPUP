@@ -18,6 +18,7 @@ authRouter.post('/login', async (req, res) => {
   if (!user || !(await bcrypt.compare(String(password), user.password_hash))) {
     throw httpError(401, 'Wrong username or password');
   }
+  if (user.is_active === false) throw httpError(403, 'This account is disabled. Please contact the administrator.');
   res.json({
     token: signToken(user),
     user: { name: user.full_name, role: user.role, serviceId: user.service_id, serviceName: user.service_name, windowNo: user.window_no },

@@ -7,13 +7,21 @@
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
     "db:migrate": "node --env-file-if-exists=.env src/db/migrate.js",
-    "user:create": "node --env-file-if-exists=.env src/db/create-user.js"
+    "user:create": "node --env-file-if-exists=.env src/db/create-user.js",
+    "push:keys": "node src/db/push-keys.js",
+    "test": "node --env-file-if-exists=.env --test test/*.test.js",
+    "loadtest": "node --env-file-if-exists=.env test/loadtest.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.3",
-    "pg": "^8.16.0"
+    "pg": "^8.16.0",
+    "socket.io": "^4.8.4",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }

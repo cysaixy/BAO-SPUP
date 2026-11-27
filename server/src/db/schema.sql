@@ -88,6 +88,15 @@ CREATE TABLE IF NOT EXISTS settings (
   data_retention_days INT NOT NULL DEFAULT 30
 );
 
+-- v0.3 additions (safe to re-run)
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS near_notified_at TIMESTAMPTZ;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS anonymized BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+CREATE UNIQUE INDEX IF NOT EXISTS push_sub_unique ON push_subscriptions (ticket_id, endpoint);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS display_notice TEXT NOT NULL
+  DEFAULT 'Numbers are given in order of arrival. Some clients took a number earlier and will return when called.';
+
 -- Seed data
 INSERT INTO settings (id) VALUES (1) ON CONFLICT DO NOTHING;
 

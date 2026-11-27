@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { api, setStaffSession, staffSession } from '../../api.js';
 import { BrandHeader } from '../../components/Brand.jsx';
+import { useLive } from '../../live.js';
 
-const GRACE_MINUTES = 10;
+
 
 export default function StaffDashboard() {
   const navigate = useNavigate();
@@ -23,13 +24,16 @@ export default function StaffDashboard() {
     return api(`/staff/queue${qs}`, { auth: true }).then((d) => { setQ(d); setError(''); }).catch((e) => setError(e.message));
   }, [qs, isAdmin, serviceId]);
 
+  const activeService = isAdmin ? serviceId : session?.user.serviceId;
+  const connected = useLive(session && activeService ? { serviceId: activeService } : null, () => load());
+
   useEffect(() => {
     if (!session) return;
     load();
-    const poll = setInterval(load, 5000); // replaced by Socket.IO in Sprint 3
+    const poll = setInterval(load, connected ? 30_000 : 5000); // safety net; live updates do the real work
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => { clearInterval(poll); clearInterval(tick); };
-  }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [load, connected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!session) return <Navigate to="/staff/login" replace />;
 
@@ -52,6 +56,7 @@ export default function StaffDashboard() {
 
   const cur = q?.current;
   const calledFor = cur ? Math.floor((now - new Date(cur.calledAt)) / 1000) : 0;
+  const GRACE_MINUTES = q?.graceMinutes ?? 10;
   const graceOver = calledFor >= GRACE_MINUTES * 60;
   const serviceName = q?.services?.find((s) => s.id === (q.serviceId ?? serviceId))?.name ?? session.user.serviceName;
   const otherServices = (q?.services ?? []).filter((s) => s.id !== q?.serviceId);
@@ -70,6 +75,8 @@ export default function StaffDashboard() {
               {q?.services?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           )}
+          {isAdmin && <a href="/admin" className="rounded-lg bg-gold-400 px-3 py-1.5 text-sm font-semibold text-brand-900">Admin</a>}
+          <a href="/display" target="_blank" className="text-sm text-gold-300 underline">TV</a>
           <a href="/help#staff" target="_blank" className="text-sm text-gold-300 underline">Help</a>
           <button onClick={() => { setStaffSession(null); navigate('/staff/login'); }} className="text-sm text-brand-100 underline">Log out</button>
         </div>

@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { pool } from '../db/pool.js';
 import { requireAuth } from '../lib/auth.js';
 import { createTicket, formatNumber, httpError, withTx } from '../lib/queue.js';
+import { queueChanged, ticketCalled, ticketTransferred } from '../lib/realtime.js';
+import { getSettings } from '../lib/settings.js';
 
 export const staffRouter = Router();
 staffRouter.use(requireAuth('staff', 'admin'));
@@ -44,6 +46,7 @@ staffRouter.get('/queue', async (req, res) => {
     skipped: skipped.rows.map(shape),
     counts: Object.fromEntries(counts.rows.map((r) => [r.status, r.n])),
     services: services.rows,
+    graceMinutes: (await getSettings()).grace_minutes,
   });
 });
 
@@ -66,6 +69,8 @@ staffRouter.post('/call-next', async (req, res) => {
   if (!ticket) return res.json({ current: null, message: 'No one is waiting' });
   const { rows } = await pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM} WHERE t.id = $1`, [ticket]);
   res.json({ current: shape(rows[0]) });
+  await ticketCalled(ticket);
+  await queueChanged(serviceId);
 });
 
 // PATCH /api/staff/tickets/:id — { action: 'serve' | 'skip' | 'recall' | 'requeue' }
@@ -91,6 +96,7 @@ staffRouter.patch('/tickets/:id', async (req, res) => {
 
     if (action === 'serve') {
       await db.query(`UPDATE tickets SET status = 'served', served_at = now() WHERE id = $1`, [id]);
+      await db.query('DELETE FROM push_subscriptions WHERE ticket_id = $1', [id]);
     } else if (action === 'skip') {
       await db.query(`UPDATE tickets SET status = 'skipped' WHERE id = $1`, [id]);
     } else if (action === 'recall') {
@@ -105,7 +111,7 @@ staffRouter.patch('/tickets/:id', async (req, res) => {
         `SELECT max(sort_time) AS m FROM tickets WHERE service_id = $1 AND queue_date = CURRENT_DATE AND status = 'waiting'`, [serviceId]);
       const base = after.rows[0]?.sort_time ?? last.rows[0].m;
       await db.query(
-        `UPDATE tickets SET status = 'waiting', served_by = NULL, window_no = NULL, called_at = NULL,
+        `UPDATE tickets SET status = 'waiting', served_by = NULL, window_no = NULL, called_at = NULL, near_notified_at = NULL,
            sort_time = COALESCE($2::timestamptz + interval '1 millisecond', now()) WHERE id = $1`, [id, base]);
     } else {
       throw httpError(400, 'Unknown action');
@@ -113,6 +119,8 @@ staffRouter.patch('/tickets/:id', async (req, res) => {
     return { ok: true };
   });
   res.json(result);
+  if (action === 'recall') await ticketCalled(id);
+  else await queueChanged(serviceId);
 });
 
 // POST /api/staff/tickets/:id/transfer — { toServiceId, transactionTypeId? }
@@ -130,14 +138,22 @@ staffRouter.post('/tickets/:id/transfer', async (req, res) => {
     if (!t || t.service_id !== serviceId) throw httpError(404, 'Ticket not found in your queue');
     if (t.status !== 'called') throw httpError(409, 'Only the client you are serving can be transferred');
     await db.query(`UPDATE tickets SET status = 'transferred', served_at = now() WHERE id = $1`, [id]);
-    return createTicket({
+    const newCode = await createTicket({
       serviceId: toServiceId,
       transactionTypeId: req.body?.transactionTypeId || null,
       clientType: t.client_type, clientIdNo: t.client_id_no, clientName: t.client_name, contactNo: t.contact_no,
     }, { db, ignoreCutoff: true, sortTime: t.created_at, transferredFromId: t.id });
+    // The client keeps getting alerts on the new ticket
+    await db.query(
+      `UPDATE push_subscriptions SET ticket_id = (SELECT id FROM tickets WHERE ticket_code = $2) WHERE ticket_id = $1`,
+      [id, newCode]);
+    return { newCode, oldCode: t.ticket_code };
   });
-  const { rows } = await pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM} WHERE t.ticket_code = $1`, [code]);
+  const { rows } = await pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM} WHERE t.ticket_code = $1`, [code.newCode]);
   res.status(201).json({ newTicket: shape(rows[0]) });
+  ticketTransferred(code.oldCode, code.newCode);
+  await queueChanged(serviceId);
+  await queueChanged(toServiceId);
 });
 
 // POST /api/staff/walk-in — add a client at the counter (ignores cutoff)
@@ -155,4 +171,5 @@ staffRouter.post('/walk-in', async (req, res) => {
   }, { ignoreCutoff: true });
   const { rows } = await pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM} WHERE t.ticket_code = $1`, [code]);
   res.status(201).json({ ticket: shape(rows[0]) });
+  await queueChanged(serviceId);
 });

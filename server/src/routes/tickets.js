@@ -1,12 +1,16 @@
 import { Router } from 'express';
+import { pool } from '../db/pool.js';
 import { createTicket, getTicketStatus, httpError } from '../lib/queue.js';
+import { pushPublicKey } from '../lib/push.js';
+import { queueChanged } from '../lib/realtime.js';
 
 export const ticketsRouter = Router();
 
 const CLIENT_TYPES = ['student', 'employee', 'visitor'];
 const clean = (v, max = 100) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const publicView = ({ id, ...rest }) => rest;
 
-// POST /api/tickets — create a ticket. (QR token check comes in Sprint 4.)
+// POST /api/tickets — create a ticket (opened from the fixed QR poster)
 ticketsRouter.post('/', async (req, res) => {
   const b = req.body ?? {};
   const clientType = clean(b.clientType);
@@ -20,18 +24,78 @@ ticketsRouter.post('/', async (req, res) => {
   if (!Number.isInteger(serviceId)) throw httpError(400, 'Choose a service');
   if (!clientName) throw httpError(400, 'Name is required');
   if (clientType !== 'visitor' && !clientIdNo) throw httpError(400, 'ID number is required');
-  if (clientType === 'visitor' && !contactNo) throw httpError(400, 'Contact number is required');
+  if (clientType === 'visitor' && !/^(\+63|0)9\d{9}$/.test(contactNo.replace(/[\s-]/g, ''))) {
+    throw httpError(400, 'Enter a valid mobile number (09XXXXXXXXX)');
+  }
 
   const code = await createTicket({
     serviceId, transactionTypeId, clientType, clientName, contactNo,
     clientIdNo: clientType === 'visitor' ? null : clientIdNo,
   });
-  res.status(201).json(await getTicketStatus(code));
+  queueChanged(serviceId);
+  res.status(201).json(publicView(await getTicketStatus(code)));
 });
+
+// GET /api/tickets/push-key — public key the phone needs to subscribe to alerts
+ticketsRouter.get('/push-key', (_req, res) => res.json({ key: pushPublicKey() }));
 
 // GET /api/tickets/:code — status, position, estimated wait
 ticketsRouter.get('/:code', async (req, res) => {
   const ticket = await getTicketStatus(req.params.code);
   if (!ticket) throw httpError(404, 'Ticket not found');
-  res.json(ticket);
+  res.json(publicView(ticket));
+});
+
+// POST /api/tickets/:code/cancel — the client gives up their number
+ticketsRouter.post('/:code/cancel', async (req, res) => {
+  const { rows } = await pool.query(
+    `UPDATE tickets SET status = 'cancelled' WHERE ticket_code = $1 AND status = 'waiting' RETURNING service_id`,
+    [req.params.code]);
+  if (!rows[0]) throw httpError(409, 'This ticket can no longer be cancelled');
+  await pool.query('DELETE FROM push_subscriptions WHERE ticket_id = (SELECT id FROM tickets WHERE ticket_code = $1)', [req.params.code]);
+  queueChanged(rows[0].service_id);
+  res.json({ ok: true });
+});
+
+// POST /api/tickets/:code/push — save this phone's push subscription { endpoint, keys: { p256dh, auth } }
+ticketsRouter.post('/:code/push', async (req, res) => {
+  const sub = req.body ?? {};
+  if (typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) {
+    throw httpError(400, 'Invalid push subscription');
+  }
+  const { rows } = await pool.query(
+    `SELECT id FROM tickets WHERE ticket_code = $1 AND status IN ('waiting','called')`, [req.params.code]);
+  if (!rows[0]) throw httpError(404, 'Ticket not active');
+  await pool.query(
+    `INSERT INTO push_subscriptions (ticket_id, endpoint, keys) VALUES ($1, $2, $3)
+     ON CONFLICT (ticket_id, endpoint) DO UPDATE SET keys = EXCLUDED.keys`,
+    [rows[0].id, sub.endpoint, { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) }]);
+  res.status(201).json({ ok: true });
+});
+
+// GET /api/tickets/:code/calendar.ics — reminder 10 minutes before the estimated turn
+ticketsRouter.get('/:code/calendar.ics', async (req, res) => {
+  const t = await getTicketStatus(req.params.code);
+  if (!t) throw httpError(404, 'Ticket not found');
+  if (t.status !== 'waiting') throw httpError(409, 'This ticket is no longer waiting');
+  const start = new Date(t.estimatedTurnAt);
+  const end = new Date(start.getTime() + 15 * 60000);
+  const fmt = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const link = `${process.env.CLIENT_ORIGIN || ''}/t/${t.code}`;
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BAO Queue//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${t.code}@bao-queue`,
+    `DTSTAMP:${fmt(new Date())}`,
+    `DTSTART:${fmt(start)}`,
+    `DTEND:${fmt(end)}`,
+    `SUMMARY:BAO queue: ${t.number} (${t.service})`,
+    `DESCRIPTION:Estimated turn for ${t.number}. Check your live position: ${link}`,
+    'LOCATION:Business Affairs Office',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT10M', `DESCRIPTION:Go to the BAO soon: ${t.number}`, 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR', '',
+  ].join('\r\n');
+  res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="bao-${t.number}.ics"`);
+  res.send(ics);
 });

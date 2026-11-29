@@ -62,6 +62,11 @@ export default function Display() {
                   {c.windowNo && <p className="text-xl font-bold text-gold-700">Window {c.windowNo}</p>}
                 </div>
               )) : <p className="font-display text-7xl font-extrabold text-slate-300">{s.nowServing ?? '—'}</p>}
+              {s.windowsOnBreak?.length > 0 && (
+                <p className="mt-4 rounded-full bg-amber-100 px-4 py-1 text-lg font-semibold text-amber-900">
+                  {s.windowsOnBreak.length === 1 ? 'Window' : 'Windows'} {s.windowsOnBreak.join(', ')} on break
+                </p>
+              )}
             </div>
             <div className="border-t-4 border-gold-400 bg-brand-50 px-4 py-4">
               <p className="mb-2 text-center text-sm font-semibold uppercase tracking-widest text-slate-500">Next</p>

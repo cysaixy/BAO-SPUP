@@ -84,8 +84,12 @@ export default function TicketPage() {
           <p className="font-display text-6xl font-extrabold tracking-wide">{t.number}</p>
           <p className="mt-2 font-medium">{STATUS_TEXT[t.status]}</p>
           {called && t.windowNo && <p className="mt-1 text-2xl font-bold text-gold-300">Window {t.windowNo}</p>}
+          {t.isPriority && <p className="mt-2 inline-block rounded-full bg-gold-400 px-3 py-0.5 text-xs font-bold text-brand-900">PRIORITY LANE · bring your senior/PWD ID</p>}
+          {t.department && <p className="mt-2 text-xs text-white/80">{t.department}</p>}
           <p className="mt-3 text-xs text-white/70">Issued {time(t.createdAt)} at the BAO</p>
         </div>
+
+        {t.status === 'served' && <Feedback code={code} done={t.rated} onDone={load} />}
 
         {t.status === 'waiting' && (
           <>
@@ -197,6 +201,44 @@ function InstallCard() {
       )}
       <button onClick={hide} className="mt-3 block text-xs text-slate-500 underline">Not now</button>
     </div>
+  );
+}
+
+/** 1–5 stars and an optional comment, once, after being served. */
+function Feedback({ code, done, onDone }) {
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (done) return <p className="mt-4 rounded-xl bg-brand-50 p-3 text-sm text-brand-800">Thank you for your feedback!</p>;
+  const labels = ['', 'Very poor', 'Poor', 'Okay', 'Good', 'Excellent'];
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true); setError('');
+    try { await api(`/tickets/${code}/feedback`, { method: 'POST', body: { rating, comment } }); onDone(); }
+    catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+  return (
+    <form onSubmit={submit} className="mt-4 rounded-xl border-l-4 border-gold-400 bg-white p-4 text-left shadow-sm">
+      <p className="font-semibold text-brand-900">How was your BAO visit today?</p>
+      <div className="mt-2 flex gap-1" role="radiogroup" aria-label="Rating">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? 's' : ''}: ${labels[n]}`}
+            onClick={() => setRating(n)}
+            className={`text-4xl leading-none ${n <= rating ? 'text-gold-500' : 'text-slate-300'}`}>★</button>
+        ))}
+      </div>
+      <p className="mt-1 h-5 text-sm text-slate-600">{labels[rating]}</p>
+      <label className="mt-2 block text-sm">Comment (optional, don't include personal details)
+        <textarea maxLength={300} rows={2} value={comment} onChange={(e) => setComment(e.target.value)}
+          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-brand-700 focus:outline-none" />
+      </label>
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+      <button disabled={!rating || busy} className="mt-3 w-full rounded-lg bg-brand-800 py-2.5 font-semibold text-white disabled:opacity-50">
+        {busy ? 'Sending…' : 'Send feedback'}
+      </button>
+    </form>
   );
 }
 

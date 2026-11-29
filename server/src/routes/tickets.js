@@ -3,6 +3,7 @@ import { pool } from '../db/pool.js';
 import { createTicket, getTicketStatus, httpError } from '../lib/queue.js';
 import { pushPublicKey } from '../lib/push.js';
 import { queueChanged } from '../lib/realtime.js';
+import { getSettings } from '../lib/settings.js';
 
 export const ticketsRouter = Router();
 
@@ -28,12 +29,37 @@ ticketsRouter.post('/', async (req, res) => {
     throw httpError(400, 'Enter a valid mobile number (09XXXXXXXXX)');
   }
 
+  const settings = await getSettings();
+  const department = await checkDepartment(serviceId, clean(b.department, 120), settings);
   const code = await createTicket({
-    serviceId, transactionTypeId, clientType, clientName, contactNo,
+    serviceId, transactionTypeId, clientType, clientName, contactNo, department,
     clientIdNo: clientType === 'visitor' ? null : clientIdNo,
+    // Priority lane only when the office has turned it on (Admin -> Office settings)
+    isPriority: settings.priority_enabled && b.isPriority === true,
   });
   queueChanged(serviceId);
   res.status(201).json(publicView(await getTicketStatus(code)));
+});
+
+/** Services that ask for a department (Assessment) need one from the office's list; others ignore it. */
+export async function checkDepartment(serviceId, department, settings) {
+  const { rows } = await pool.query('SELECT ask_department FROM services WHERE id = $1', [serviceId]);
+  if (!rows[0]?.ask_department) return null;
+  if (!department) throw httpError(400, 'Choose your department');
+  if (!settings.departments.includes(department)) throw httpError(400, 'Choose a department from the list');
+  return department;
+}
+
+// POST /api/tickets/:code/feedback — { rating: 1-5, comment? } once, after being served
+ticketsRouter.post('/:code/feedback', async (req, res) => {
+  const rating = Number(req.body?.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw httpError(400, 'Choose 1 to 5 stars');
+  const comment = clean(req.body?.comment, 300) || null;
+  const { rowCount } = await pool.query(
+    `UPDATE tickets SET rating = $2, feedback = $3, rated_at = now()
+     WHERE ticket_code = $1 AND status = 'served' AND rating IS NULL`, [req.params.code, rating, comment]);
+  if (!rowCount) throw httpError(409, 'Feedback can be given once, after you are served');
+  res.status(201).json({ ok: true });
 });
 
 // GET /api/tickets/push-key — public key the phone needs to subscribe to alerts

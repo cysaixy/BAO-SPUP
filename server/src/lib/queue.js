@@ -5,6 +5,9 @@ export function httpError(status, message) {
   return Object.assign(new Error(message), { status, expose: true });
 }
 
+/** Waiting-line order: priority clients (senior, PWD, pregnant) first, then by time taken. */
+export const QUEUE_ORDER = 'is_priority DESC, sort_time, id';
+
 export const formatNumber = (prefix, n) => `${prefix}-${String(n).padStart(3, '0')}`;
 
 const newCode = () => randomBytes(6).toString('base64url');
@@ -15,7 +18,7 @@ const newCode = () => randomBytes(6).toString('base64url');
  * sortTime (keeps a transferred client's place), transferredFromId.
  */
 export async function createTicket(
-  { serviceId, transactionTypeId, clientType, clientIdNo, clientName, contactNo },
+  { serviceId, transactionTypeId, clientType, clientIdNo, clientName, contactNo, isPriority = false, department = null },
   { db: outer, ignoreCutoff = false, sortTime = null, transferredFromId = null } = {},
 ) {
   const db = outer ?? pool;
@@ -38,12 +41,13 @@ export async function createTicket(
          RETURNING last_number
        )
        INSERT INTO tickets (ticket_code, service_id, transaction_type_id, queue_number,
-                            client_type, client_id_no, client_name, contact_no, sort_time, transferred_from_id)
-       SELECT $1, $2, $3, counter.last_number, $4, $5, $6, $7, COALESCE($8::timestamptz, now()), $9
+                            client_type, client_id_no, client_name, contact_no, sort_time, transferred_from_id,
+                            is_priority, department)
+       SELECT $1, $2, $3, counter.last_number, $4, $5, $6, $7, COALESCE($8::timestamptz, now()), $9, $11, $12
        FROM counter
        RETURNING ticket_code`,
       [newCode(), serviceId, transactionTypeId || null, clientType, clientIdNo || null, clientName,
-       contactNo || null, sortTime, transferredFromId, ignoreCutoff],
+       contactNo || null, sortTime, transferredFromId, ignoreCutoff, !!isPriority, department || null],
     ));
   } catch (err) {
     if (err.code === '23505' && err.constraint === 'one_active_ticket_per_service') {
@@ -81,12 +85,14 @@ export async function withTx(fn) {
 export async function getTicketStatus(code) {
   const { rows } = await pool.query(
     `SELECT t.id, t.ticket_code, t.queue_number, t.status, t.client_name, t.created_at, t.sort_time,
+            t.is_priority, t.department, t.rating,
             t.service_id, s.name AS service_name, s.prefix, s.avg_service_minutes,
             tt.name AS transaction_type,
             (SELECT nt.ticket_code FROM tickets nt WHERE nt.transferred_from_id = t.id LIMIT 1) AS transferred_to,
             (SELECT count(*)::int FROM tickets w
                WHERE w.service_id = t.service_id AND w.queue_date = t.queue_date
-                 AND w.status = 'waiting' AND (w.sort_time, w.id) < (t.sort_time, t.id)) AS ahead,
+                 AND w.status = 'waiting'
+                 AND (NOT w.is_priority, w.sort_time, w.id) < (NOT t.is_priority, t.sort_time, t.id)) AS ahead,
             (SELECT c.queue_number FROM tickets c
                WHERE c.service_id = t.service_id AND c.queue_date = t.queue_date AND c.status IN ('called','served')
                ORDER BY c.called_at DESC NULLS LAST LIMIT 1) AS now_serving,
@@ -98,9 +104,10 @@ export async function getTicketStatus(code) {
                      WHERE service_id = t.service_id AND queue_date = t.queue_date AND status = 'served'
                        AND called_at IS NOT NULL ORDER BY served_at DESC LIMIT 20) r) AS actual_avg_minutes,
             -- How many windows have been calling this service in the last 30 minutes
-            (SELECT count(DISTINCT served_by)::int FROM tickets
-               WHERE service_id = t.service_id AND queue_date = t.queue_date
-                 AND called_at > now() - interval '30 minutes') AS open_windows
+            -- (windows on break or closed are not counted)
+            (SELECT count(DISTINCT x.served_by)::int FROM tickets x JOIN users u ON u.id = x.served_by
+               WHERE x.service_id = t.service_id AND x.queue_date = t.queue_date
+                 AND x.called_at > now() - interval '30 minutes' AND u.window_status = 'open') AS open_windows
      FROM tickets t
      JOIN services s ON s.id = t.service_id
      LEFT JOIN transaction_types tt ON tt.id = t.transaction_type_id
@@ -123,6 +130,9 @@ export async function getTicketStatus(code) {
     service: t.service_name,
     transactionType: t.transaction_type,
     clientName: t.client_name,
+    isPriority: t.is_priority,
+    department: t.department,
+    rated: t.rating != null,
     position: waiting ? t.ahead + 1 : null,
     nowServing: t.now_serving ? formatNumber(t.prefix, t.now_serving) : null,
     estimatedWaitMinutes: estMinutes,

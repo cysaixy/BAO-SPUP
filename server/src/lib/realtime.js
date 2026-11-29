@@ -89,7 +89,7 @@ async function alertNearTickets(serviceId) {
   const { rows } = await pool.query(
     `WITH ordered AS (
        SELECT t.id, t.ticket_code, t.queue_number, t.near_notified_at,
-              row_number() OVER (ORDER BY t.sort_time, t.id) AS pos
+              row_number() OVER (ORDER BY t.is_priority DESC, t.sort_time, t.id) AS pos
        FROM tickets t
        WHERE t.service_id = $1 AND t.queue_date = CURRENT_DATE AND t.status = 'waiting')
      SELECT o.*, s.prefix FROM ordered o JOIN services s ON s.id = $1

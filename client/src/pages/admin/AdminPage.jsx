@@ -80,11 +80,16 @@ function Reports() {
   const totals = r?.byService.reduce((a, s) => ({
     total: a.total + s.total, served: a.served + s.served, skipped: a.skipped + s.skipped,
   }), { total: 0, served: 0, skipped: 0 });
+  const rated = r?.ratings.reduce((a, x) => a + x.total, 0) ?? 0;
+  const avgRating = rated ? (r.ratings.reduce((a, x) => a + x.rating * x.total, 0) / rated).toFixed(1) : null;
   const maxHour = Math.max(1, ...(r?.byHour.map((h) => h.total) ?? [1]));
 
   function exportCsv() {
-    const rows = [['Service', 'Total', 'Served', 'Skipped (no-show)', 'Transferred', 'Cancelled', 'Still waiting', 'Avg wait (min)', 'Avg service (min)'],
-      ...r.byService.map((s) => [s.name, s.total, s.served, s.skipped, s.transferred, s.cancelled, s.still_waiting, s.avg_wait_min ?? '', s.avg_service_min ?? ''])];
+    const rows = [['Service', 'Total', 'Served', 'Skipped (no-show)', 'Transferred', 'Cancelled', 'Still waiting', 'Priority', 'Avg wait (min)', 'Avg service (min)', 'Ratings', 'Avg rating (1-5)'],
+      ...r.byService.map((s) => [s.name, s.total, s.served, s.skipped, s.transferred, s.cancelled, s.still_waiting, s.priority,
+        s.avg_wait_min ?? '', s.avg_service_min ?? '', s.ratings, s.avg_rating ?? '']),
+      ...(r.byDepartment.length ? [[], ['Department (Assessment)', 'Total', 'Served', 'Avg wait (min)'],
+        ...r.byDepartment.map((d) => [d.department, d.total, d.served, d.avg_wait_min ?? ''])] : [])];
     const csv = rows.map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -104,18 +109,19 @@ function Reports() {
       <Msg error={error} />
       {r && (
         <>
-          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <Kpi label="Tickets" value={totals.total} />
             <Kpi label="Served" value={totals.served} />
             <Kpi label="No-shows (skipped)" value={totals.skipped} />
             <Kpi label="No-show rate" value={totals.total ? `${Math.round((totals.skipped / totals.total) * 100)}%` : '—'} />
+            <Kpi label={`Satisfaction (${rated} rating${rated === 1 ? '' : 's'})`} value={avgRating ? `${avgRating} / 5` : '—'} />
           </div>
 
           <Card title="By service">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead><tr className="bg-brand-800 text-white">
-                  {['Service', 'Total', 'Served', 'No-show', 'Transferred', 'Cancelled', 'Waiting', 'Avg wait', 'Avg service'].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}
+                  {['Service', 'Total', 'Served', 'No-show', 'Transferred', 'Cancelled', 'Waiting', 'Priority', 'Avg wait', 'Avg service', 'Rating'].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}
                 </tr></thead>
                 <tbody>
                   {r.byService.map((s) => (
@@ -124,8 +130,10 @@ function Reports() {
                       <td className="px-3 py-2">{s.total}</td><td className="px-3 py-2">{s.served}</td>
                       <td className="px-3 py-2">{s.skipped}</td><td className="px-3 py-2">{s.transferred}</td>
                       <td className="px-3 py-2">{s.cancelled}</td><td className="px-3 py-2">{s.still_waiting}</td>
+                      <td className="px-3 py-2">{s.priority}</td>
                       <td className="px-3 py-2">{s.avg_wait_min != null ? `${s.avg_wait_min} min` : '—'}</td>
                       <td className="px-3 py-2">{s.avg_service_min != null ? `${s.avg_service_min} min` : '—'}</td>
+                      <td className="px-3 py-2">{s.avg_rating != null ? `${Number(s.avg_rating).toFixed(1)} ★ (${s.ratings})` : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -155,6 +163,41 @@ function Reports() {
           <Card title="By staff member">
             <SimpleTable head={['Staff', 'Window', 'Served', 'Avg service']}
               rows={r.byStaff.map((s) => [s.staff, s.window_no ?? '—', s.served, s.avg_service_min != null ? `${s.avg_service_min} min` : '—'])} />
+          </Card>
+          <div className="grid gap-5 md:grid-cols-2">
+            <Card title="Assessment by department">
+              <SimpleTable head={['Department', 'Tickets', 'Served', 'Avg wait']}
+                rows={r.byDepartment.map((d) => [d.department, d.total, d.served, d.avg_wait_min != null ? `${d.avg_wait_min} min` : '—'])} />
+            </Card>
+            <Card title="Client satisfaction">
+              {rated === 0 ? <p className="text-sm text-slate-500">No ratings yet for this period.</p> : (
+                <ul className="space-y-1.5">
+                  {[5, 4, 3, 2, 1].map((n) => {
+                    const c = r.ratings.find((x) => x.rating === n)?.total ?? 0;
+                    return (
+                      <li key={n} className="flex items-center gap-2 text-sm">
+                        <span className="w-10 shrink-0 text-right text-gold-700">{n} ★</span>
+                        <span className="h-4 rounded bg-gold-400" style={{ width: `${(c / rated) * 75}%` }} />
+                        <span className="tabular-nums">{c}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
+          </div>
+          <Card title="Client comments">
+            {r.comments.length === 0 ? <p className="text-sm text-slate-500">No comments for this period.</p> : (
+              <ul className="divide-y text-sm">
+                {r.comments.map((c, i) => (
+                  <li key={i} className="py-2">
+                    <span className="mr-2 text-gold-700">{'★'.repeat(c.rating)}</span>
+                    <span className="text-xs text-slate-500">{c.service} · {new Date(c.rated_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                    <p className="mt-0.5 text-slate-800">{c.feedback}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
         </>
       )}
@@ -203,7 +246,7 @@ function Services() {
 function ServiceCard({ s, run }) {
   const [f, setF] = useState({
     name: s.name, description: s.description ?? '', avgServiceMinutes: Number(s.avg_service_minutes),
-    cutoffTime: s.cutoff_time.slice(0, 5), isActive: s.is_active, publicKiosk: s.public_kiosk,
+    cutoffTime: s.cutoff_time.slice(0, 5), isActive: s.is_active, publicKiosk: s.public_kiosk, askDepartment: s.ask_department,
   });
   const [newType, setNewType] = useState('');
   return (
@@ -219,6 +262,7 @@ function ServiceCard({ s, run }) {
         <div className="flex flex-col justify-end gap-2 text-sm">
           <label className="flex items-center gap-2"><input type="checkbox" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} /> Open today (shown on the TV and to staff)</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={f.publicKiosk} onChange={(e) => setF({ ...f, publicKiosk: e.target.checked })} /> Clients can take numbers by QR (off = walk-in at the counter only)</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={f.askDepartment} onChange={(e) => setF({ ...f, askDepartment: e.target.checked })} /> Ask clients for their department (Assessment)</label>
         </div>
         <button className="rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white sm:col-span-2 sm:justify-self-start">Save service</button>
       </form>
@@ -250,6 +294,7 @@ function ServiceCard({ s, run }) {
 function Staff() {
   const [users, reload, loadError] = useAdmin('/users');
   const [services] = useAdmin('/services');
+  const [settings] = useAdmin('/settings');
   const [msg, setMsg] = useState({});
   const [editing, setEditing] = useState(null); // user object or 'new'
   const run = async (fn, ok) => {
@@ -260,9 +305,9 @@ function Staff() {
     <>
       <Msg {...msg} />
       <Card title="Staff accounts" right={<button onClick={() => setEditing('new')} className="rounded-lg bg-brand-800 px-3 py-1.5 text-sm font-semibold text-white">+ New account</button>}>
-        {editing && <UserForm user={editing === 'new' ? null : editing} services={services ?? []} onCancel={() => setEditing(null)} run={run} />}
+        {editing && <UserForm user={editing === 'new' ? null : editing} services={services ?? []} departments={settings?.departments ?? []} onCancel={() => setEditing(null)} run={run} />}
         <table className="w-full text-left text-sm">
-          <thead><tr className="border-b-2 border-brand-700">{['Name', 'Username', 'Role', 'Service', 'Window', 'Status', ''].map((h) => <th key={h} className="px-2 py-1.5">{h}</th>)}</tr></thead>
+          <thead><tr className="border-b-2 border-brand-700">{['Name', 'Username', 'Role', 'Service', 'Window', 'Departments', 'Status', ''].map((h) => <th key={h} className="px-2 py-1.5">{h}</th>)}</tr></thead>
           <tbody>
             {users.map((u) => (
               <tr key={u.id} className={`border-b ${u.is_active ? '' : 'text-slate-400'}`}>
@@ -271,7 +316,8 @@ function Staff() {
                 <td className="px-2 py-1.5 capitalize">{u.role}</td>
                 <td className="px-2 py-1.5">{u.service_name ?? '—'}</td>
                 <td className="px-2 py-1.5">{u.window_no ?? '—'}</td>
-                <td className="px-2 py-1.5">{u.is_active ? 'Active' : 'Disabled'}</td>
+                <td className="px-2 py-1.5 text-xs">{u.departments?.length ? u.departments.map((d) => d.split(' - ')[0]).join(', ') : '—'}</td>
+                <td className="px-2 py-1.5">{!u.is_active ? 'Disabled' : u.window_status === 'open' ? 'Active' : `Active · ${u.window_status === 'break' ? 'on break' : 'closed'}`}</td>
                 <td className="px-2 py-1.5 text-right">
                   <button onClick={() => setEditing(u)} className="text-brand-700 underline">Edit</button>
                 </td>
@@ -285,16 +331,20 @@ function Staff() {
   );
 }
 
-function UserForm({ user, services, onCancel, run }) {
+function UserForm({ user, services, departments, onCancel, run }) {
   const [f, setF] = useState({
     fullName: user?.full_name ?? '', username: user?.username ?? '', password: '',
     role: user?.role ?? 'staff', serviceId: user?.service_id ?? '', windowNo: user?.window_no ?? '', isActive: user?.is_active ?? true,
+    departments: user?.departments ?? [],
   });
+  const asksDept = services.find((s) => String(s.id) === String(f.serviceId))?.ask_department;
+  const toggleDept = (d) => setF({ ...f, departments: f.departments.includes(d) ? f.departments.filter((x) => x !== d) : [...f.departments, d] });
   function submit(e) {
     e.preventDefault();
     const body = {
       fullName: f.fullName, role: f.role,
       serviceId: f.serviceId ? Number(f.serviceId) : null, windowNo: f.windowNo ? Number(f.windowNo) : null,
+      departments: asksDept ? f.departments : [],
       ...(f.password ? { password: f.password } : {}),
     };
     if (user) run(() => send(`/users/${user.id}`, 'PATCH', { ...body, isActive: f.isActive }), `${f.fullName} saved`);
@@ -319,6 +369,16 @@ function UserForm({ user, services, onCancel, run }) {
         </select>
       </label>
       <label className="text-sm">Window no.<input type="number" min="1" max="99" className={input} value={f.windowNo} onChange={(e) => setF({ ...f, windowNo: e.target.value })} /></label>
+      {asksDept && (
+        <fieldset className="text-sm sm:col-span-3">
+          <legend className="mb-1">Departments this window serves (none ticked = all departments)</legend>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {departments.map((d) => (
+              <label key={d} className="flex items-center gap-1.5"><input type="checkbox" checked={f.departments.includes(d)} onChange={() => toggleDept(d)} /> {d}</label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {user && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} /> Account active</label>}
       <div className="flex gap-2 sm:col-span-3">
         <button className="rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white">{user ? 'Save' : 'Create account'}</button>
@@ -335,12 +395,15 @@ function Settings() {
   const [f, setF] = useState(null);
   const [msg, setMsg] = useState({});
   useEffect(() => {
-    if (s) setF({ openTime: s.open_time.slice(0, 5), graceMinutes: s.grace_minutes, alertThreshold: s.alert_threshold, dataRetentionDays: s.data_retention_days, displayNotice: s.display_notice });
+    if (s) setF({ openTime: s.open_time.slice(0, 5), graceMinutes: s.grace_minutes, alertThreshold: s.alert_threshold, dataRetentionDays: s.data_retention_days, displayNotice: s.display_notice,
+      priorityEnabled: s.priority_enabled, departmentsText: s.departments.join('\n') });
   }, [s]);
   if (!f) return <Msg error={loadError} />;
   async function save(e) {
     e.preventDefault();
-    try { await send('/settings', 'PATCH', f); setMsg({ ok: 'Settings saved. Screens use them right away.' }); reload(); } catch (err) { setMsg({ error: err.message }); }
+    const { departmentsText, ...rest } = f;
+    const body = { ...rest, departments: departmentsText.split('\n').map((d) => d.trim()).filter(Boolean) };
+    try { await send('/settings', 'PATCH', body); setMsg({ ok: 'Settings saved. Screens use them right away.' }); reload(); } catch (err) { setMsg({ error: err.message }); }
   }
   const num = (k) => (e) => setF({ ...f, [k]: Number(e.target.value) });
   return (
@@ -353,6 +416,14 @@ function Settings() {
           <label className="text-sm">Send "your turn is near" alert when this many places away<input type="number" min="1" max="20" className={input} value={f.alertThreshold} onChange={num('alertThreshold')} /></label>
           <label className="text-sm">Delete client names, IDs and numbers after (days) — RA 10173<input type="number" min="1" max="365" className={input} value={f.dataRetentionDays} onChange={num('dataRetentionDays')} /></label>
           <label className="text-sm sm:col-span-2">Notice on the TV display<input maxLength={200} className={input} value={f.displayNotice} onChange={(e) => setF({ ...f, displayNotice: e.target.value })} /></label>
+          <label className="flex items-start gap-2 rounded-lg bg-gold-100 p-3 text-sm sm:col-span-2">
+            <input type="checkbox" className="mt-0.5" checked={f.priorityEnabled} onChange={(e) => setF({ ...f, priorityEnabled: e.target.checked })} />
+            <span><b>Priority lane</b> for senior citizens, PWDs and pregnant women (RA 9994, RA 10754). When on, clients can tick
+              "priority" when taking a number and are served before the regular line. Staff can move anyone back to the regular line.</span>
+          </label>
+          <label className="text-sm sm:col-span-2">Departments (one per line), asked when taking an Assessment number
+            <textarea rows={7} className={input} value={f.departmentsText} onChange={(e) => setF({ ...f, departmentsText: e.target.value })} />
+          </label>
           <button className="rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white sm:justify-self-start">Save settings</button>
         </form>
         <p className="mt-3 text-xs text-slate-500">Cutoff times are set per service, on the Services tab. Numbers restart at 001 every day automatically.</p>

@@ -12,12 +12,16 @@ const CLIENT_TYPES = [
 export default function TakeNumber() {
   const navigate = useNavigate();
   const [services, setServices] = useState([]);
-  const [form, setForm] = useState({ clientType: 'student', serviceId: '', transactionTypeId: '', clientName: '', clientIdNo: '', contactNo: '' });
+  const [office, setOffice] = useState({ priorityEnabled: false, departments: [] });
+  const [form, setForm] = useState({ clientType: 'student', serviceId: '', transactionTypeId: '', department: '', clientName: '', clientIdNo: '', contactNo: '', isPriority: false });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const mine = savedTickets();
 
-  useEffect(() => { api('/services').then(setServices).catch((e) => setError(e.message)); }, []);
+  useEffect(() => {
+    api('/services').then(setServices).catch((e) => setError(e.message));
+    api('/queue/settings').then(setOffice).catch(() => {});
+  }, []);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value, ...(k === 'serviceId' ? { transactionTypeId: '' } : {}) }));
   const type = CLIENT_TYPES.find((t) => t.value === form.clientType);
@@ -27,7 +31,7 @@ export default function TakeNumber() {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const ticket = await api('/tickets', { method: 'POST', body: form });
+      const ticket = await api('/tickets', { method: 'POST', body: { ...form, department: service?.ask_department ? form.department : '' } });
       saveTicket(ticket.code);
       navigate(`/t/${ticket.code}`);
     } catch (err) {
@@ -84,6 +88,16 @@ export default function TakeNumber() {
           </label>
         )}
 
+        {service?.ask_department && (
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Department</span>
+            <select required value={form.department} onChange={set('department')} className={input}>
+              <option value="">Choose your department…</option>
+              {office.departments.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </label>
+        )}
+
         <label className="block">
           <span className="mb-1 block text-sm font-medium">Full name</span>
           <input required value={form.clientName} onChange={set('clientName')} className={input} autoComplete="name" />
@@ -98,6 +112,15 @@ export default function TakeNumber() {
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Contact number</span>
             <input required type="tel" value={form.contactNo} onChange={set('contactNo')} className={input} autoComplete="tel" />
+          </label>
+        )}
+
+        {office.priorityEnabled && (
+          <label className="flex items-start gap-3 rounded-lg border border-gold-400 bg-gold-100 p-3 text-sm">
+            <input type="checkbox" className="mt-0.5 h-5 w-5 accent-brand-800" checked={form.isPriority}
+              onChange={(e) => setForm((f) => ({ ...f, isPriority: e.target.checked }))} />
+            <span><b>Priority lane:</b> I am a senior citizen, a person with disability (PWD) or pregnant.
+              <span className="block text-xs text-slate-600">Show your senior citizen or PWD ID at the window. Staff may move you to the regular line without it.</span></span>
           </label>
         )}
 

@@ -32,12 +32,14 @@ export default function Help() {
             ['Tell us who you are', 'Tap Student / Parent, Employee, or Visitor / Supplier.'],
             ['Choose the service', 'Pick the BAO counter you need. Read the short description under it if you\'re not sure.'],
             ['Choose the transaction', 'For example Registration fee, Down payment, Statement of Account or Exam permit.'],
+            ['Assessment: choose your department', 'For Assessment, also pick your school or department (for example SITE or SNAHS). Some windows serve only certain departments.'],
             ['Enter your details', 'Your full name, and your Student ID or Employee ID. Visitors enter a contact number instead.'],
             ['Tap "Get my number"', 'You\'ll see your number (for example C-012), your position in line, the number being served now, the estimated wait, and a "come back by" time.'],
             ['Turn on alerts', 'Tap "Alert me when my turn is near". Allow notifications. Your phone will alert you when you are a few numbers away and when it is your turn, even if the page is closed.'],
             ['Or add a calendar reminder', 'Tap "Add a reminder to my calendar". Your phone\'s calendar reminds you 10 minutes before your estimated turn. This works on every phone, including iPhone, with nothing to install.'],
             ['Go and come back on time', 'Go to class or work. Come back to the BAO before the "come back by" time. The ticket page updates by itself.'],
             ['When your phone says "It\'s your turn"', 'Go to the BAO right away and show your number at the window shown on your phone and on the TV.'],
+            ['Rate your visit', 'After you are served, your ticket page asks you to rate the service from 1 to 5 stars. It takes a few seconds and helps the BAO improve.'],
           ]} />
           <Callout title="iPhone users: install the app for alerts">
             iPhones only show alerts from apps on the Home Screen (iOS 16.4 or later). In Safari, tap <b>Share</b> ⬆︎, then
@@ -63,7 +65,8 @@ export default function Help() {
             ['Is my name shown on the TV?', 'No. The display shows numbers only. Your details are used only by BAO staff and are deleted after a set number of days (RA 10173).'],
             ['I don\'t need my number anymore.', 'Open your ticket and tap "I don\'t need this number anymore". This moves everyone behind you up.'],
             ['I didn\'t get an alert.', 'Battery saver, Do Not Disturb or blocked notifications can stop alerts. Keep an eye on your ticket page or the calendar reminder, and the TV at the BAO.'],
-            ['Why was someone who just arrived served before me?', 'Numbers are given in order of when they were taken. That person took a number earlier, then left and came back when called. Your ticket shows the time it was issued.'],
+            ['Why was someone who just arrived served before me?', 'Numbers are given in order of when they were taken. That person took a number earlier, then left and came back when called. If the BAO has a priority lane, senior citizens, PWDs and pregnant women are also served first. Your ticket shows the time it was issued.'],
+            ['I am a senior citizen, PWD or pregnant.', 'If the BAO has turned on the priority lane, tick "Priority lane" when taking your number and show your senior citizen or PWD ID at the window. Without an ID, staff may move you to the regular line.'],
           ]} />
         </Section>
 
@@ -76,7 +79,11 @@ export default function Help() {
             ['Skip', 'If the client still isn\'t there after the grace period (10 minutes unless the administrator changed it; the timer turns red), press "Skip". Skipping earlier asks you to confirm.'],
             ['Put back in line', 'If a skipped client arrives later, find them under "Skipped today" and press "Put back in line". They go back 3 places behind, not to the end.'],
             ['Transfer', 'Assessment staff: after assessing a student who still has to pay, press "Transfer to Cashiering". The student keeps their original place in the Cashiering line.'],
-            ['Walk-in', 'For clients without a phone, press "+ Walk-in", enter their name (and ID if they have one) and tell them their number.'],
+            ['Walk-in', 'For clients without a phone, press "+ Walk-in", enter their name (and ID if they have one) and tell them their number. Assessment walk-ins also need a department.'],
+            ['Priority lane', 'When the administrator has turned it on, priority clients (senior, PWD, pregnant) show a gold PRIORITY tag and are called first. Check their ID; if they have none, press "Move to regular line". You can also press "Make priority" for someone waiting.'],
+            ['Going on break', 'Use the status switch at the top (Open / On break / Closed). The TV shows "Window N on break" and clients\' wait estimates stop counting your window. Pressing "Call next" or "Back to work" opens your window again. Finish your current client first.'],
+            ['Assessment departments', 'If the administrator assigned departments to your window, "Call next" calls only clients of those departments (and clients with no department). Others are greyed out in your waiting list.'],
+            ['Change your password', 'Press "Change password" at the top, enter your current password and the new one twice (8 or more characters).'],
             ['Log out', 'Press "Log out" at the end of your shift, especially on shared computers.'],
           ]} />
           <Callout title="Good practice">
@@ -95,10 +102,10 @@ export default function Help() {
             ['Pick a service', 'Use the service dropdown at the top of the dashboard to manage the queue of Assessment, Cashiering, Check Releasing or Payroll.'],
             ['Help at any counter', 'Everything a staff member can do (call, serve, skip, transfer, walk-in) works for the admin on the chosen service.'],
             ['Open the Admin screen', 'Press "Admin" at the top of the dashboard. It has four tabs: Reports, Services, Staff accounts and Office settings.'],
-            ['Reports', 'Pick a day or a date range to see tickets, served, no-shows, average waiting and service time per service, the busiest hours, and each staff member\'s count. Download as CSV or print.'],
+            ['Reports', 'Pick a day or a date range to see tickets, served, no-shows, average waiting and service time per service, the busiest hours, each staff member\'s count, Assessment by department, and client satisfaction ratings and comments. Download as CSV or print.'],
             ['Services', 'Change each service\'s name, description, cutoff time and usual minutes per client; close a service for the day; choose whether clients can take numbers by QR; add or hide transactions.'],
-            ['Staff accounts', 'Create accounts, set each person\'s service and window, reset passwords, and disable accounts of staff who leave.'],
-            ['Office settings', 'Set the grace period, when the "your turn is near" alert is sent, how long client details are kept, and the notice shown on the TV.'],
+            ['Staff accounts', 'Create accounts, set each person\'s service and window, reset passwords, and disable accounts of staff who leave. For Assessment staff, tick the departments their window serves (none ticked = all departments).'],
+            ['Office settings', 'Set the grace period, when the "your turn is near" alert is sent, how long client details are kept, the notice shown on the TV, the list of departments, and whether the priority lane (senior, PWD, pregnant) is on. It is off by default.'],
             ['Reset each day', 'Nothing to do: numbers start again at 001 every day automatically.'],
           ]} />
           <Callout title="Privacy (RA 10173)" tone="gold">

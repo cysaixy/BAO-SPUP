@@ -6,7 +6,7 @@ export const servicesRouter = Router();
 // GET /api/services — public services with their transaction types
 servicesRouter.get('/', async (_req, res) => {
   const { rows } = await pool.query(`
-    SELECT s.id, s.name, s.prefix, s.description, s.cutoff_time,
+    SELECT s.id, s.name, s.prefix, s.description, s.cutoff_time, s.ask_department,
            COALESCE(json_agg(json_build_object('id', t.id, 'name', t.name) ORDER BY t.id)
                     FILTER (WHERE t.id IS NOT NULL), '[]') AS transaction_types
     FROM services s

@@ -97,14 +97,41 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TR
 ALTER TABLE settings ADD COLUMN IF NOT EXISTS display_notice TEXT NOT NULL
   DEFAULT 'Numbers are given in order of arrival. Some clients took a number earlier and will return when called.';
 
+-- v0.4 additions: priority lane, department (Assessment), window break status, feedback
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS is_priority BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS department TEXT;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS rating SMALLINT CHECK (rating BETWEEN 1 AND 5);
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS feedback TEXT;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS rated_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS departments TEXT[];
+ALTER TABLE users ADD COLUMN IF NOT EXISTS window_status TEXT NOT NULL DEFAULT 'open'
+  CHECK (window_status IN ('open','break','closed'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS status_changed_at TIMESTAMPTZ;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS priority_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS departments TEXT[] NOT NULL DEFAULT ARRAY[
+  'SITE - School of Information Technology and Engineering',
+  'SNAHS - School of Nursing and Allied Health Sciences',
+  'SBAHM - School of Business, Accountancy and Hospitality Management',
+  'SASTE - School of Arts, Sciences and Teacher Education',
+  'SOM - School of Medicine',
+  'Graduate School',
+  'Basic Education Unit'];
+-- Which services ask the client for their department (only Assessment, set once when the column is added)
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'services' AND column_name = 'ask_department') THEN
+    ALTER TABLE services ADD COLUMN ask_department BOOLEAN NOT NULL DEFAULT FALSE;
+    UPDATE services SET ask_department = TRUE WHERE prefix = 'A';
+  END IF;
+END $$;
+
 -- Seed data
 INSERT INTO settings (id) VALUES (1) ON CONFLICT DO NOTHING;
 
-INSERT INTO services (name, prefix, description, avg_service_minutes, public_kiosk) VALUES
-  ('Assessment', 'A', 'Statement of Account, clearance, exam permit, enrollment assessment', 5, TRUE),
-  ('Cashiering', 'C', 'Registration fee, tuition, down payment, other fees', 3, TRUE),
-  ('Check Requisition & Releasing', 'R', 'Verification and release of approved checks', 6, TRUE),
-  ('Payroll', 'P', 'Payroll, benefits and deduction concerns (employees)', 8, TRUE)
+INSERT INTO services (name, prefix, description, avg_service_minutes, public_kiosk, ask_department) VALUES
+  ('Assessment', 'A', 'Statement of Account, clearance, exam permit, enrollment assessment', 5, TRUE, TRUE),
+  ('Cashiering', 'C', 'Registration fee, tuition, down payment, other fees', 3, TRUE, FALSE),
+  ('Check Requisition & Releasing', 'R', 'Verification and release of approved checks', 6, TRUE, FALSE),
+  ('Payroll', 'P', 'Payroll, benefits and deduction concerns (employees)', 8, TRUE, FALSE)
 ON CONFLICT (name) DO NOTHING;
 
 INSERT INTO transaction_types (service_id, name)

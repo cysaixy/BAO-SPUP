@@ -38,6 +38,9 @@ export async function setupFixture(prefix = 'Y') {
   const fixture = {
     serviceId: svc.id,
     transactionTypeId: tt.id,
+    staffUsername: `${tag}_staff`,
+    password,
+    login,
     staffToken: await login(`${tag}_staff`),
     adminToken: await login(`${tag}_admin`),
     async cleanup() {

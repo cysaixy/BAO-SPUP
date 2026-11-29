@@ -30,6 +30,12 @@ const bool = (v) => (typeof v === 'boolean' ? v : undefined);
 const posNum = (max) => (v) => (Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= max ? Number(v) : undefined);
 const time = (v) => (typeof v === 'string' && TIME.test(v) ? v : undefined);
 const text = (max) => (v) => { const s = str(v, max); return s ? s : undefined; };
+/** A list of short texts (e.g. departments): trimmed, no blanks or duplicates. */
+const textList = (maxItems, maxLen) => (v) => {
+  if (!Array.isArray(v) || v.length > maxItems) return undefined;
+  const list = [...new Set(v.map((x) => str(x, maxLen)).filter(Boolean))];
+  return list;
+};
 
 // ---------- Services and transaction types ----------
 
@@ -50,6 +56,7 @@ adminRouter.patch('/services/:id', async (req, res) => {
     ['isActive', 'is_active', bool],
     ['publicKiosk', 'public_kiosk', bool],
     ['cutoffTime', 'cutoff_time', time],
+    ['askDepartment', 'ask_department', bool],
   ]);
   vals.push(Number(req.params.id));
   const { rowCount } = await pool.query(`UPDATE services SET ${sql} WHERE id = $${vals.length}`, vals);
@@ -83,7 +90,8 @@ adminRouter.patch('/transaction-types/:id', async (req, res) => {
 
 adminRouter.get('/users', async (_req, res) => {
   const { rows } = await pool.query(`
-    SELECT u.id, u.full_name, u.username, u.role, u.service_id, u.window_no, u.is_active, s.name AS service_name
+    SELECT u.id, u.full_name, u.username, u.role, u.service_id, u.window_no, u.is_active, u.departments, u.window_status,
+           s.name AS service_name
     FROM users u LEFT JOIN services s ON s.id = u.service_id ORDER BY u.role, u.full_name`);
   res.json(rows);
 });
@@ -104,10 +112,11 @@ adminRouter.post('/users', async (req, res) => {
   validateUser(b, true);
   try {
     const { rows } = await pool.query(
-      `INSERT INTO users (full_name, username, password_hash, role, service_id, window_no)
-       VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+      `INSERT INTO users (full_name, username, password_hash, role, service_id, window_no, departments)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
       [fullName, username, await bcrypt.hash(b.password, 10), b.role,
-       b.serviceId ? Number(b.serviceId) : null, b.windowNo ? Number(b.windowNo) : null]);
+       b.serviceId ? Number(b.serviceId) : null, b.windowNo ? Number(b.windowNo) : null,
+       textList(20, 120)(b.departments ?? []) ?? []]);
     res.status(201).json({ id: rows[0].id });
   } catch (err) {
     if (err.code === '23505') throw httpError(409, 'That username is already taken');
@@ -128,6 +137,7 @@ adminRouter.patch('/users/:id', async (req, res) => {
     ['serviceId', 'service_id', (v) => (v === null ? null : posNum(1e6)(v))],
     ['windowNo', 'window_no', (v) => (v === null ? null : posNum(99)(v))],
     ['isActive', 'is_active', bool],
+    ['departments', 'departments', textList(20, 120)],
   ];
   const body = { ...b };
   if (b.password !== undefined) {
@@ -155,6 +165,8 @@ adminRouter.patch('/settings', async (req, res) => {
     ['alertThreshold', 'alert_threshold', posNum(20)],
     ['dataRetentionDays', 'data_retention_days', posNum(365)],
     ['displayNotice', 'display_notice', text(200)],
+    ['priorityEnabled', 'priority_enabled', bool],
+    ['departments', 'departments', (v) => { const l = textList(30, 120)(v); return l?.length ? l : undefined; }],
   ]);
   await pool.query(`UPDATE settings SET ${sql} WHERE id = 1`, vals);
   clearSettingsCache();
@@ -171,7 +183,7 @@ adminRouter.get('/reports', async (req, res) => {
   const range = [from, to];
   const dateCond = `t.queue_date BETWEEN COALESCE($1::date, CURRENT_DATE) AND COALESCE($2::date, CURRENT_DATE)`;
 
-  const [byService, byType, byHour, byStaff] = await Promise.all([
+  const [byService, byType, byHour, byStaff, byDepartment, ratings, comments] = await Promise.all([
     pool.query(`
       SELECT s.id, s.name, s.prefix,
         count(t.id)::int AS total,
@@ -180,6 +192,9 @@ adminRouter.get('/reports', async (req, res) => {
         count(*) FILTER (WHERE t.status = 'transferred')::int AS transferred,
         count(*) FILTER (WHERE t.status = 'cancelled')::int AS cancelled,
         count(*) FILTER (WHERE t.status IN ('waiting','called'))::int AS still_waiting,
+        count(*) FILTER (WHERE t.is_priority)::int AS priority,
+        count(t.rating)::int AS ratings,
+        round(avg(t.rating)::numeric, 2) AS avg_rating,
         round(avg(EXTRACT(EPOCH FROM (t.called_at - t.created_at)) / 60) FILTER (WHERE t.called_at IS NOT NULL)::numeric, 1) AS avg_wait_min,
         round(avg(EXTRACT(EPOCH FROM (t.served_at - t.called_at)) / 60) FILTER (WHERE t.status = 'served')::numeric, 1) AS avg_service_min
       FROM services s LEFT JOIN tickets t ON t.service_id = s.id AND ${dateCond}
@@ -196,9 +211,20 @@ adminRouter.get('/reports', async (req, res) => {
         round(avg(EXTRACT(EPOCH FROM (t.served_at - t.called_at)) / 60)::numeric, 1) AS avg_service_min
       FROM tickets t JOIN users u ON u.id = t.served_by
       WHERE ${dateCond} AND t.status = 'served' GROUP BY u.id ORDER BY served DESC`, range),
+    pool.query(`
+      SELECT t.department, count(*)::int AS total, count(*) FILTER (WHERE t.status = 'served')::int AS served,
+        round(avg(EXTRACT(EPOCH FROM (t.called_at - t.created_at)) / 60) FILTER (WHERE t.called_at IS NOT NULL)::numeric, 1) AS avg_wait_min
+      FROM tickets t WHERE ${dateCond} AND t.department IS NOT NULL GROUP BY 1 ORDER BY 2 DESC`, range),
+    pool.query(`
+      SELECT t.rating, count(*)::int AS total FROM tickets t
+      WHERE ${dateCond} AND t.rating IS NOT NULL GROUP BY 1 ORDER BY 1 DESC`, range),
+    pool.query(`
+      SELECT t.rating, t.feedback, s.name AS service, t.rated_at FROM tickets t JOIN services s ON s.id = t.service_id
+      WHERE ${dateCond} AND t.feedback IS NOT NULL ORDER BY t.rated_at DESC LIMIT 50`, range),
   ]);
   res.json({
     from: from ?? 'today', to: to ?? 'today',
     byService: byService.rows, byTransactionType: byType.rows, byHour: byHour.rows, byStaff: byStaff.rows,
+    byDepartment: byDepartment.rows, ratings: ratings.rows, comments: comments.rows,
   });
 });

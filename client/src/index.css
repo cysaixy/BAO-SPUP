@@ -1,39 +1,88 @@
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=DM+Sans:wght@400;500;700&family=Montserrat:wght@600;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Montserrat:wght@600;700;800&family=UnifrakturMaguntia&display=swap");
 @import "tailwindcss";
 
-/* SPUP theme, matched to spup.edu.ph: deep Paulinian green and gold */
+/* SPUP theme, matched to spup.edu.ph: Paulinian green, SPUP gold, blackletter university name.
+   Same tokens as the Figma file "BAO Queue · SPUP UI Redesign" and design/bao-redesign.html. */
 @theme {
-  --color-brand-50: #eef6f1;
-  --color-brand-100: #d3e9dc;
-  --color-brand-200: #a6d2b9;
-  --color-brand-300: #6fb38e;
-  --color-brand-400: #2f8a5a;
+  --color-brand-50: #eef6f1;  /* selected / info tint */
+  --color-brand-100: #dcefe3;
+  --color-brand-200: #b9dec8;
+  --color-brand-300: #7fbf9b;
+  --color-brand-400: #3e9a68;
   --color-brand-500: #0d7a42;
-  --color-brand-600: #036635; /* SPUP heading green */
-  --color-brand-700: #02582d;
+  --color-brand-600: #0a6e3b;
+  --color-brand-700: #036635; /* SPUP heading green: buttons, links */
   --color-brand-800: #004924; /* SPUP header green */
-  --color-brand-900: #00381c;
+  --color-brand-900: #00381c; /* footers */
 
-  --color-gold-100: #fff6d1;
-  --color-gold-300: #ffdc55;
-  --color-gold-400: #ffcc04; /* SPUP gold */
-  --color-gold-500: #e6b800;
+  --color-gold-100: #fff5cc;
+  --color-gold-300: #ffde5c;
+  --color-gold-400: #fecc07; /* SPUP gold */
+  --color-gold-500: #e0b400;
   --color-gold-700: #7a6200;
+  --color-gold-800: #6b5600; /* gold text on light backgrounds */
+
+  --color-ink-50: #f6f7f4;   /* page */
+  --color-ink-100: #edefea;
+  --color-ink-200: #dde2db;  /* borders */
+  --color-ink-300: #c3cbc4;
+  --color-ink-400: #9aa59c;
+  --color-ink-600: #5b6b5f;  /* secondary text */
+  --color-ink-900: #17231b;  /* text */
+
+  --color-warn-50: #fff6e0;
+  --color-warn-700: #8a5a00;
+  --color-danger-50: #fdecea;
+  --color-danger-600: #b42318;
 
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
-  --font-wordmark: "Cinzel", "Trajan Pro", Georgia, serif;
+  --font-wordmark: "UnifrakturMaguntia", "Old English Text MT", Georgia, serif;
+
+  --shadow-card: 0 1px 2px rgb(23 35 27 / 0.06), 0 4px 12px rgb(23 35 27 / 0.06);
+  --shadow-raised: 0 12px 32px -6px rgb(0 56 28 / 0.18);
 }
 
 body {
-  background: #fff;
-  color: #2b3a2f;
+  background: var(--color-ink-50);
+  color: var(--color-ink-900);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Fine diagonal texture used on the SPUP header and footer */
-.spup-texture {
-  background-color: var(--color-brand-800);
-  background-image:
-    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 6px),
-    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.08) 0 2px, transparent 2px 6px);
+@layer components {
+  /* Buttons: one primary (green) action per screen; gold only for the TV and "your turn" */
+  .btn {
+    @apply inline-flex h-13 cursor-pointer items-center justify-center gap-2 rounded-[14px] px-6 text-base font-bold whitespace-nowrap transition-colors
+      focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-700/25 disabled:cursor-not-allowed disabled:opacity-55;
+  }
+  .btn-md { @apply h-10 rounded-[10px] px-4 text-sm font-semibold; }
+  .btn-primary { @apply bg-brand-700 text-white hover:bg-brand-800; }
+  .btn-secondary { @apply border-[1.5px] border-brand-700 bg-white text-brand-700 hover:bg-brand-50; }
+  .btn-accent { @apply bg-gold-400 text-brand-900 hover:bg-gold-300; }
+  .btn-ghost { @apply text-brand-700 hover:bg-brand-50; }
+  .btn-neutral { @apply bg-ink-100 text-ink-900 hover:bg-ink-200; }
+  .btn-danger { @apply bg-danger-50 text-danger-600 hover:bg-[#fbdcd8]; }
+
+  .card { @apply rounded-2xl border border-ink-200 bg-white; }
+
+  .field-label { @apply mb-1.5 block text-[15px] font-semibold text-ink-900; }
+  .input {
+    @apply h-13 w-full rounded-xl border-[1.5px] border-ink-200 bg-white px-4 text-[17px] text-ink-900 placeholder:text-ink-400
+      focus:border-brand-700 focus:ring-4 focus:ring-brand-700/15 focus:outline-none disabled:bg-ink-100 disabled:text-ink-600;
+  }
+  .input-sm { @apply h-10 rounded-[10px] px-3 text-[15px]; }
+  .hint { @apply mt-1.5 text-[13px] leading-[18px] text-ink-600; }
+
+  .over { @apply font-display text-xs font-semibold tracking-[0.08em] uppercase; }
+  .section-title { @apply mb-3 font-display text-base font-bold text-ink-900; }
+
+  .pill { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] leading-[18px] font-semibold whitespace-nowrap; }
+  .pill-dot { @apply size-2 shrink-0 rounded-full bg-current; }
+
+  .notice { @apply flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-[13px] leading-[18px]; }
+  .notice-info { @apply bg-brand-50 text-brand-700; }
+  .notice-warn { @apply bg-warn-50 text-warn-700; }
+  .notice-error { @apply bg-danger-50 text-danger-600; }
+
+  .live-dot { @apply size-2.5 shrink-0 rounded-full bg-green-600 ring-4 ring-green-600/20; }
 }

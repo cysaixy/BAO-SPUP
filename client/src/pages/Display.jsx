@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { Logo } from '../components/Brand.jsx';
+import Icon from '../components/Icon.jsx';
 import { useLive } from '../live.js';
 
 // TV screen for the BAO: big "Now serving" per service, next numbers, numbers only (no names, RA 10173).
@@ -31,69 +32,94 @@ export default function Display() {
   }, [load, connected]);
 
   const services = data?.services ?? [];
+  const n = Math.max(services.length, 1);
+  const numberSize = `clamp(56px, ${Math.min(26 / n, 12)}vw, 168px)`;
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#f4f7f5]" onClick={() => setSoundOn(true)}>
-      <header className="spup-texture flex items-center justify-between border-b-8 border-gold-400 px-8 py-4 text-white">
-        <div className="flex items-center gap-4">
-          <Logo size={72} />
-          <div className="font-wordmark leading-none">
-            <p className="text-lg font-semibold">ST. PAUL UNIVERSITY</p>
-            <p className="text-3xl font-bold">PHILIPPINES</p>
+    <div className="flex h-dvh flex-col overflow-hidden bg-ink-50" onClick={() => setSoundOn(true)}>
+      <header className="flex shrink-0 items-center justify-between gap-6 border-b-8 border-gold-400 bg-brand-800 px-[3vw] py-[1.6vh]">
+        <div className="flex min-w-0 items-center gap-[1.2vw]">
+          <Logo size={96} />
+          <div className="min-w-0">
+            <p className="font-wordmark text-[clamp(24px,2.3vw,48px)] leading-tight whitespace-nowrap text-white">St. Paul University Philippines</p>
+            <p className="over mt-1 text-[clamp(12px,0.95vw,20px)] tracking-[0.24em] text-gold-400">Business Affairs Office</p>
           </div>
-          <p className="ml-6 border-l-2 border-gold-400 pl-6 font-display text-2xl font-extrabold tracking-wide text-gold-400">
-            BUSINESS AFFAIRS OFFICE
-          </p>
         </div>
-        <div className="text-right">
-          <p className="font-display text-4xl font-extrabold tabular-nums">{clock.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>
-          <p className="text-sm text-white/80">{clock.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+        <div className="text-right text-white">
+          <p className="font-display text-[clamp(28px,2.9vw,60px)] leading-none font-extrabold tabular-nums">{clock.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>
+          <p className="mt-1.5 text-[clamp(14px,1.05vw,22px)] text-white/75">{clock.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</p>
         </div>
       </header>
 
-      <main className="grid flex-1 gap-5 p-6" style={{ gridTemplateColumns: `repeat(${Math.max(services.length, 1)}, minmax(0, 1fr))` }}>
-        {services.map((s) => (
-          <section key={s.serviceId} className="flex flex-col overflow-hidden rounded-3xl bg-white shadow-lg">
-            <h2 className="bg-brand-800 px-4 py-3 text-center font-display text-2xl font-extrabold uppercase tracking-wide text-gold-400">{s.service}</h2>
-            <div className="flex flex-1 flex-col items-center justify-center px-4 py-6">
-              <p className="text-lg font-semibold uppercase tracking-widest text-slate-500">Now serving</p>
-              {s.atWindows.length ? s.atWindows.slice(0, 3).map((c) => (
-                <div key={c.number} className="text-center">
-                  <p className={`font-display font-extrabold text-brand-700 ${s.atWindows.length > 1 ? 'text-6xl' : 'text-8xl'}`}>{c.number}</p>
-                  {c.windowNo && <p className="text-xl font-bold text-gold-700">Window {c.windowNo}</p>}
-                </div>
-              )) : <p className="font-display text-7xl font-extrabold text-slate-300">{s.nowServing ?? '—'}</p>}
-              {s.windowsOnBreak?.length > 0 && (
-                <p className="mt-4 rounded-full bg-amber-100 px-4 py-1 text-lg font-semibold text-amber-900">
-                  {s.windowsOnBreak.length === 1 ? 'Window' : 'Windows'} {s.windowsOnBreak.join(', ')} on break
-                </p>
-              )}
-            </div>
-            <div className="border-t-4 border-gold-400 bg-brand-50 px-4 py-4">
-              <p className="mb-2 text-center text-sm font-semibold uppercase tracking-widest text-slate-500">Next</p>
-              <div className="flex justify-center gap-3">
-                {s.next.length ? s.next.map((n) => (
-                  <span key={n} className="rounded-xl bg-white px-3 py-1 font-display text-2xl font-bold text-brand-800 shadow-sm">{n}</span>
-                )) : <span className="text-slate-400">No one waiting</span>}
+      <main className="grid min-h-0 flex-1 gap-[1.5vw] px-[2.5vw] py-[3vh]" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
+        {!data && <p className="self-center text-center text-2xl text-ink-600">Loading…</p>}
+        {services.map((s) => {
+          const [first, ...more] = s.atWindows;
+          return (
+            <section key={s.serviceId} className="flex min-h-0 flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_1px_2px_rgb(23_35_27/0.06),0_8px_24px_rgb(23_35_27/0.08)]">
+              <h2 className="flex min-h-[12vh] shrink-0 items-center gap-4 border-b border-ink-200 px-7 py-[2.2vh]">
+                <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand-800 font-display text-[28px] font-extrabold text-gold-400">{s.prefix}</span>
+                <span className="min-w-0 font-display text-[clamp(18px,1.4vw,30px)] leading-tight font-extrabold tracking-wide text-brand-800 uppercase">{s.service}</span>
+              </h2>
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[1.2vh] px-4 py-[2vh] text-center">
+                <p className="over text-[clamp(14px,1.05vw,22px)] tracking-[0.14em] text-ink-600">Now serving</p>
+                {first ? (
+                  <>
+                    <p className="font-display leading-none font-extrabold tracking-tight text-brand-700" style={{ fontSize: numberSize }}>{first.number}</p>
+                    {first.windowNo && <p className="rounded-full bg-gold-400 px-6 py-2.5 font-display text-[clamp(18px,1.5vw,32px)] leading-tight font-extrabold text-brand-900">Window {first.windowNo}</p>}
+                    {more.slice(0, 2).map((c) => (
+                      <p key={c.number} className="mt-1 font-display text-[clamp(20px,2vw,44px)] font-extrabold text-brand-700">
+                        {c.number}{c.windowNo && <span className="ml-3 text-gold-800">· Window {c.windowNo}</span>}
+                      </p>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    <p className="font-display leading-none font-extrabold tracking-tight text-ink-300" style={{ fontSize: numberSize }}>{s.nowServing ?? '—'}</p>
+                    <p className="text-[clamp(14px,1.1vw,22px)] text-ink-600">{s.nowServing ? 'Last number called' : 'No numbers called yet'}</p>
+                  </>
+                )}
+                {s.windowsOnBreak?.length > 0 && (
+                  <p className="mt-[1.2vh] flex items-center gap-2 rounded-full bg-warn-50 px-4 py-1.5 text-[clamp(14px,1.05vw,22px)] font-semibold text-warn-700">
+                    <Icon name="coffee" size={22} />
+                    {s.windowsOnBreak.length === 1 ? 'Window' : 'Windows'} {s.windowsOnBreak.join(', ')} on break
+                  </p>
+                )}
               </div>
-              <p className="mt-2 text-center text-sm text-slate-500">{s.waiting} waiting</p>
-            </div>
-          </section>
-        ))}
+              <div className="border-t border-ink-200 bg-ink-50 px-7 pt-[2vh] pb-[2.4vh]">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="over text-[clamp(12px,0.85vw,16px)] text-ink-600">Next</p>
+                  <p className="text-[clamp(14px,0.95vw,18px)] text-ink-600">{s.waiting} waiting</p>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2.5">
+                  {s.next.length ? s.next.map((num) => (
+                    <span key={num} className="rounded-xl border-[1.5px] border-ink-200 bg-white px-3 py-1.5 font-display text-[clamp(18px,1.35vw,28px)] font-bold whitespace-nowrap text-brand-800">{num}</span>
+                  )) : <span className="text-[clamp(14px,1vw,20px)] text-ink-400">No one waiting</span>}
+                </div>
+              </div>
+            </section>
+          );
+        })}
       </main>
 
-      <footer className="flex items-center justify-between bg-[#1b1b1b] px-8 py-3 text-white">
-        <p className="text-lg">{data?.notice}</p>
-        <p className="text-sm text-white/60">
-          {connected ? '● Live' : 'Reconnecting…'}{!soundOn && ' · Click the screen once to turn on sound'}
+      <footer className="flex shrink-0 items-center justify-between gap-6 bg-brand-900 px-[3vw] py-[2vh] text-white">
+        <p className="flex min-w-0 items-center gap-3.5 text-[clamp(16px,1.15vw,24px)]">
+          {data?.notice && <Icon name="volume" size={26} className="text-gold-400" />}
+          <span className="truncate">{data?.notice}</span>
+        </p>
+        <p className="flex shrink-0 items-center gap-3 text-[clamp(13px,0.95vw,18px)] text-white/80">
+          <span className={connected ? 'live-dot' : 'size-2.5 rounded-full bg-white/40'} />
+          {connected ? 'Live' : 'Reconnecting…'}{!soundOn && ' · Click the screen once to turn on sound'}
         </p>
       </footer>
 
       {flash && (
         <div className="pointer-events-none fixed inset-0 flex items-center justify-center bg-brand-900/85">
-          <div className="animate-pulse rounded-3xl border-8 border-gold-400 bg-white px-20 py-12 text-center shadow-2xl">
-            <p className="text-2xl font-semibold uppercase tracking-widest text-slate-500">Now calling</p>
-            <p className="font-display text-[10rem] font-extrabold leading-none text-brand-700">{flash.number}</p>
-            <p className="mt-2 text-4xl font-bold text-gold-700">{flash.windowNo ? `Window ${flash.windowNo}` : flash.service}</p>
+          <div className="rounded-[40px] border-8 border-gold-400 bg-white px-[6vw] py-[5vh] text-center shadow-2xl">
+            <p className="over text-[clamp(18px,1.6vw,34px)] tracking-[0.16em] text-ink-600">Now calling</p>
+            <p className="font-display text-[clamp(96px,11vw,220px)] leading-none font-extrabold tracking-tight text-brand-700">{flash.number}</p>
+            <p className="mt-[2vh] inline-block rounded-full bg-gold-400 px-8 py-3 font-display text-[clamp(28px,3vw,60px)] leading-tight font-extrabold text-brand-900">
+              {flash.windowNo ? `Window ${flash.windowNo}` : flash.service}
+            </p>
           </div>
         </div>
       )}

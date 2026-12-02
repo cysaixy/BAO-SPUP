@@ -1,84 +1,134 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Icon from './Icon.jsx';
 
-/** SPUP logo. Put the official file at client/public/spup-logo.png; until then a seal placeholder shows. */
-export function Logo({ size = 48 }) {
+/** SPUP seal. Uses the official file at client/public/spup-logo.png (or icon-512.png for large sizes). */
+export function Logo({ size = 44, className = '' }) {
   const [missing, setMissing] = useState(false);
   if (missing) {
     return (
       <div style={{ width: size, height: size }} aria-label="SPUP"
-        className="flex shrink-0 items-center justify-center rounded-full border-2 border-gold-400 bg-gold-400 font-wordmark text-[0.6rem] font-bold tracking-wide text-brand-800 ring-2 ring-white/70">
+        className={`flex shrink-0 items-center justify-center rounded-full bg-gold-400 font-display text-[0.6rem] font-bold text-brand-800 ${className}`}>
         SPUP
       </div>
     );
   }
-  return <img src="/spup-logo.png" alt="St. Paul University Philippines" width={size} height={size}
-    onError={() => setMissing(true)} className="shrink-0 object-contain" style={{ width: size, height: size }} />;
+  return <img src={size > 64 ? '/icon-512.png' : '/spup-logo.png'} alt="St. Paul University Philippines seal" width={size} height={size}
+    onError={() => setMissing(true)} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
 }
 
-/** Logo + "ST. PAUL UNIVERSITY / PHILIPPINES" wordmark, as on spup.edu.ph */
-export function Wordmark({ size = 52, gold = false }) {
-  return (
-    <Link to="/" className="flex items-center gap-3">
-      <Logo size={size} />
-      <span className={`font-wordmark leading-none ${gold ? 'text-gold-400' : 'text-white'}`}>
-        <span className="block text-[0.8rem] font-semibold tracking-wide">ST. PAUL UNIVERSITY</span>
-        <span className="block text-[1.35rem] font-bold tracking-wide">PHILIPPINES</span>
+/** Seal + blackletter university name + office line, as on spup.edu.ph */
+export function Lockup({ office = 'Business Affairs Office', size = 'md', onWhite = false, link = true }) {
+  const seal = { sm: 40, md: 44, lg: 56 }[size];
+  const name = { sm: 'text-[15px] leading-5 min-[380px]:text-[18px] min-[380px]:leading-[22px]', md: 'text-[18px] leading-[22px]', lg: 'text-2xl leading-7' }[size];
+  const body = (
+    <span className="flex min-w-0 items-center gap-3">
+      <Logo size={seal} />
+      <span className="min-w-0">
+        <span className={`block font-wordmark whitespace-nowrap ${name} ${onWhite ? 'text-brand-700' : 'text-white'}`}>St. Paul University Philippines</span>
+        <span className={`over mt-0.5 block truncate text-[10px] leading-3 tracking-[0.12em] ${onWhite ? 'text-ink-600' : 'text-gold-400'}`}>{office}</span>
       </span>
-    </Link>
+    </span>
+  );
+  return link ? <Link to="/" className="min-w-0 rounded-lg focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:outline-none">{body}</Link> : body;
+}
+
+/** Green top bar for the client screens, with a help button on the right. */
+export function AppBar({ wide = false, office = 'Business Affairs Office · Queue', right }) {
+  return (
+    <header className="border-b-[3px] border-gold-400 bg-brand-800">
+      <div className={`mx-auto flex items-center justify-between gap-3 px-4 py-3 ${wide ? 'max-w-3xl' : 'max-w-md'}`}>
+        <Lockup size="sm" office={office} />
+        {right ?? (
+          <Link to="/help" aria-label="How BAO Queue works"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/12 text-white hover:bg-white/20">
+            <Icon name="help" size={22} />
+          </Link>
+        )}
+      </div>
+    </header>
   );
 }
 
-/** SPUP-style top bar, then a white title strip with the page title in green. */
-export function BrandHeader({ title = 'BAO Queue', subtitle = 'Business Affairs Office', right = null, wide = false }) {
-  const width = wide ? 'max-w-5xl' : 'max-w-md';
+/** App bar plus a page title, for simple pages (help, not found). */
+export function BrandHeader({ title = 'BAO Queue', subtitle, wide = false }) {
   return (
     <>
-      <header className="spup-texture shadow-md">
-        <div className={`mx-auto flex items-center justify-between gap-3 px-5 py-4 ${width}`}>
-          <Wordmark />
-          {right}
-        </div>
-      </header>
-      <div className={`mx-auto px-5 pt-5 ${width}`}>
-        <h1 className="text-3xl font-normal text-brand-600">{title}</h1>
-        <p className="mt-1 text-sm text-[#526840]/80">{subtitle}</p>
+      <AppBar wide={wide} />
+      <div className={`mx-auto px-4 pt-7 ${wide ? 'max-w-3xl' : 'max-w-md'}`}>
+        <h1 className="font-display text-[28px] leading-[34px] font-extrabold tracking-tight text-brand-700">{title}</h1>
+        {subtitle && <p className="mt-1.5 text-[17px] leading-[26px] text-ink-600">{subtitle}</p>}
       </div>
     </>
   );
 }
 
-/** Green footer with office details and a gold rule, as on spup.edu.ph */
+/** Top bar for staff and admin screens: lockup, current screen, then navigation on the right. */
+export function StaffBar({ title, subtitle, children }) {
+  return (
+    <header className="border-b-[3px] border-gold-400 bg-brand-800">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-3 lg:px-8">
+        <div className="flex min-w-0 items-center gap-5">
+          <span className="hidden sm:block"><Lockup /></span>
+          <span className="sm:hidden"><Logo size={40} /></span>
+          <span className="hidden h-9 w-px bg-white/20 sm:block" />
+          <div className="min-w-0">
+            <p className="truncate font-display text-lg leading-[22px] font-bold text-white">{title}</p>
+            {subtitle && <p className="truncate text-[13px] leading-[18px] text-white/70">{subtitle}</p>}
+          </div>
+        </div>
+        <nav className="flex flex-wrap items-center gap-1">{children}</nav>
+      </div>
+    </header>
+  );
+}
+
+const navClass = (active) =>
+  `flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm font-semibold hover:bg-white/10 ${active ? 'bg-white/12 text-white' : 'text-white/85'}`;
+
+/** Link, external link or button in the staff bar. */
+export function NavItem({ to, href, onClick, icon, children, active = false, newTab = false, label }) {
+  const inner = <>{icon && <Icon name={icon} size={18} />}{children && <span className={label ? '' : 'hidden md:inline'}>{children}</span>}</>;
+  const aria = label ?? (typeof children === 'string' ? children : undefined);
+  if (to) return <Link to={to} className={navClass(active)} aria-label={aria}>{inner}</Link>;
+  if (href) return <a href={href} target={newTab ? '_blank' : undefined} rel={newTab ? 'noreferrer' : undefined} className={navClass(active)} aria-label={aria}>{inner}</a>;
+  return <button type="button" onClick={onClick} className={navClass(active)} aria-label={aria}>{inner}</button>;
+}
+
+export function UserChip({ name, role }) {
+  const initials = (name ?? '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  return (
+    <span className="ml-1 flex items-center gap-2.5 rounded-full bg-white/10 py-1 pr-3 pl-1">
+      <span className="flex size-8 items-center justify-center rounded-full bg-gold-400 font-display text-xs font-extrabold text-brand-900">{initials}</span>
+      <span className="hidden leading-4 lg:block">
+        <span className="block text-sm font-semibold text-white">{name}</span>
+        <span className="block text-xs text-white/65">{role}</span>
+      </span>
+    </span>
+  );
+}
+
+/** Compact deep-green footer with office details. */
 export function BrandFooter() {
   return (
-    <footer className="mt-12">
-      <div className="spup-texture px-5 py-10 text-center text-white">
-        <div className="mx-auto flex max-w-md flex-col items-center gap-4">
-          <Wordmark size={64} gold />
-          <p className="text-sm text-white/90">Business Affairs Office · Assessment, Cashiering, Check Releasing and Payroll</p>
-          <h2 className="font-display text-xl font-extrabold tracking-wide text-gold-400">CONTACT DETAILS</h2>
-          <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-white">
-            <li className="flex items-center gap-2"><Icon d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" />
-              <a href="tel:+63783961987" className="hover:text-gold-300">(078) 396-1987 to 396-1994</a></li>
-            <li className="flex items-center gap-2"><Icon d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5z" />
-              <a href="mailto:spupadmin@spup.edu.ph" className="hover:text-gold-300">spupadmin@spup.edu.ph</a></li>
-            <li className="flex items-center gap-2"><Icon d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
-              Tuguegarao City, Cagayan 3500</li>
-          </ul>
-          <a href="https://spup.edu.ph" target="_blank" rel="noreferrer" className="text-xs text-gold-300 underline">spup.edu.ph</a>
+    <footer className="mt-12 border-t-[3px] border-gold-400 bg-brand-900 px-5 py-7 text-center text-[13px] leading-[18px] text-white/80">
+      <div className="mx-auto flex max-w-md flex-col items-center gap-3">
+        <Logo size={40} />
+        <div>
+          <p className="font-semibold text-white">Business Affairs Office</p>
+          <p>Assessment · Cashiering · Check Releasing · Payroll</p>
         </div>
-      </div>
-      <div className="border-t-4 border-gold-400 bg-[#1b1b1b] px-5 py-3 text-center text-xs text-white/70">
-        CARITAS. VERITAS. SCIENTIA. · BAO Queue
+        <p>
+          <a href="tel:+63783961987" className="hover:text-gold-300">(078) 396-1987</a>
+          {' · '}
+          <a href="mailto:spupadmin@spup.edu.ph" className="hover:text-gold-300">spupadmin@spup.edu.ph</a>
+        </p>
+        <p className="over text-[11px] tracking-[0.2em] text-gold-400">Caritas · Veritas · Scientia</p>
       </div>
     </footer>
   );
 }
 
-function Icon({ d }) {
-  return <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-gold-400" aria-hidden="true"><path d={d} /></svg>;
-}
-
-export function HelpLink({ section, className = '' }) {
-  return <Link to={`/help${section ? `#${section}` : ''}`} className={`text-sm text-brand-600 underline ${className}`}>How does this work?</Link>;
+export function HelpLink({ section, className = '', children = 'How does this work?' }) {
+  return <Link to={`/help${section ? `#${section}` : ''}`} className={`font-semibold text-brand-700 underline underline-offset-3 ${className}`}>{children}</Link>;
 }

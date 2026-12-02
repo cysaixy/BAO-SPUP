@@ -20,7 +20,7 @@ export default function Help() {
       <main className="mx-auto max-w-3xl space-y-8 p-5 pb-16">
         <nav className="flex flex-wrap gap-2">
           {SECTIONS.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="rounded-full border border-brand-700 px-4 py-1.5 text-sm font-medium text-brand-800 hover:bg-brand-800 hover:text-white">
+            <a key={s.id} href={`#${s.id}`} className="rounded-full border-[1.5px] border-ink-200 bg-white px-4 py-2 text-sm font-semibold text-ink-900 hover:border-brand-700 hover:text-brand-700">
               {s.label}
             </a>
           ))}
@@ -29,14 +29,14 @@ export default function Help() {
         <Section id="payers" title="For students, parents and other payers" intro="Take a number from your phone, then go to class or do other things while you wait. No need to stand in line.">
           <Steps items={[
             ['Scan the QR code', 'Scan the QR code posted at the BAO entrance or on campus. It opens the BAO Queue page in your phone\'s browser. No app download needed.'],
-            ['Tell us who you are', 'Tap Student / Parent, Employee, or Visitor / Supplier.'],
+            ['Tell us who you are', 'Tap Student / Parent, Employee, or Visitor. Suppliers choose Visitor.'],
             ['Choose the service', 'Pick the BAO counter you need. Read the short description under it if you\'re not sure.'],
             ['Choose the transaction', 'For example Registration fee, Down payment, Statement of Account or Exam permit.'],
             ['Assessment: choose your department', 'For Assessment, also pick your school or department (for example SITE or SNAHS). Some windows serve only certain departments.'],
             ['Enter your details', 'Your full name, and your Student ID or Employee ID. Visitors enter a contact number instead.'],
             ['Tap "Get my number"', 'You\'ll see your number (for example C-012), your position in line, the number being served now, the estimated wait, and a "come back by" time.'],
-            ['Turn on alerts', 'Tap "Alert me when my turn is near". Allow notifications. Your phone will alert you when you are a few numbers away and when it is your turn, even if the page is closed.'],
-            ['Or add a calendar reminder', 'Tap "Add a reminder to my calendar". Your phone\'s calendar reminds you 10 minutes before your estimated turn. This works on every phone, including iPhone, with nothing to install.'],
+            ['Turn on alerts', 'Tap "Turn on alerts". Allow notifications. Your phone will alert you when you are a few numbers away and when it is your turn, even if the page is closed.'],
+            ['Or add a calendar reminder', 'Tap "Add a calendar reminder". Your phone\'s calendar reminds you 10 minutes before your estimated turn. This works on every phone, including iPhone, with nothing to install.'],
             ['Go and come back on time', 'Go to class or work. Come back to the BAO before the "come back by" time. The ticket page updates by itself.'],
             ['When your phone says "It\'s your turn"', 'Go to the BAO right away and show your number at the window shown on your phone and on the TV.'],
             ['Rate your visit', 'After you are served, your ticket page asks you to rate the service from 1 to 5 stars. It takes a few seconds and helps the BAO improve.'],
@@ -66,7 +66,7 @@ export default function Help() {
             ['I don\'t need my number anymore.', 'Open your ticket and tap "I don\'t need this number anymore". This moves everyone behind you up.'],
             ['I didn\'t get an alert.', 'Battery saver, Do Not Disturb or blocked notifications can stop alerts. Keep an eye on your ticket page or the calendar reminder, and the TV at the BAO.'],
             ['Why was someone who just arrived served before me?', 'Numbers are given in order of when they were taken. That person took a number earlier, then left and came back when called. If the BAO has a priority lane, senior citizens, PWDs and pregnant women are also served first. Your ticket shows the time it was issued.'],
-            ['I am a senior citizen, PWD or pregnant.', 'If the BAO has turned on the priority lane, tick "Priority lane" when taking your number and show your senior citizen or PWD ID at the window. Without an ID, staff may move you to the regular line.'],
+            ['I am a senior citizen, PWD or pregnant.', 'If the BAO has turned on the priority lane, tick "Priority lane" near the end of the form when taking your number and show your senior citizen or PWD ID at the window. Without an ID, staff may move you to the regular line.'],
           ]} />
         </Section>
 
@@ -79,11 +79,11 @@ export default function Help() {
             ['Skip', 'If the client still isn\'t there after the grace period (10 minutes unless the administrator changed it; the timer turns red), press "Skip". Skipping earlier asks you to confirm.'],
             ['Put back in line', 'If a skipped client arrives later, find them under "Skipped today" and press "Put back in line". They go back 3 places behind, not to the end.'],
             ['Transfer', 'Assessment staff: after assessing a student who still has to pay, press "Transfer to Cashiering". The student keeps their original place in the Cashiering line.'],
-            ['Walk-in', 'For clients without a phone, press "+ Walk-in", enter their name (and ID if they have one) and tell them their number. Assessment walk-ins also need a department.'],
+            ['Walk-in', 'For clients without a phone, press "Walk-in", enter their name (and ID if they have one) and tell them their number. Assessment walk-ins also need a department.'],
             ['Priority lane', 'When the administrator has turned it on, priority clients (senior, PWD, pregnant) show a gold PRIORITY tag and are called first. Check their ID; if they have none, press "Move to regular line". You can also press "Make priority" for someone waiting.'],
-            ['Going on break', 'Use the status switch at the top (Open / On break / Closed). The TV shows "Window N on break" and clients\' wait estimates stop counting your window. Pressing "Call next" or "Back to work" opens your window again. Finish your current client first.'],
+            ['Going on break', 'Use the "Your window" switch at the top of the page (Open / On break / Closed). The TV shows "Window N on break" and clients\' wait estimates stop counting your window. Pressing "Call next" or "Back to work" opens your window again. Finish your current client first.'],
             ['Assessment departments', 'If the administrator assigned departments to your window, "Call next" calls only clients of those departments (and clients with no department). Others are greyed out in your waiting list.'],
-            ['Change your password', 'Press "Change password" at the top, enter your current password and the new one twice (8 or more characters).'],
+            ['Change your password', 'Press "Password" in the green top bar, enter your current password and the new one twice (8 or more characters).'],
             ['Log out', 'Press "Log out" at the end of your shift, especially on shared computers.'],
           ]} />
           <Callout title="Good practice">
@@ -123,9 +123,9 @@ export default function Help() {
 
 function Section({ id, title, intro, children }) {
   return (
-    <section id={id} className="scroll-mt-4 space-y-4 rounded-2xl border-t-4 border-gold-400 bg-white p-6 shadow-sm">
-      <h2 className="font-display text-2xl font-extrabold text-brand-600">{title}</h2>
-      <p className="text-slate-700">{intro}</p>
+    <section id={id} className="card scroll-mt-4 space-y-4 p-6">
+      <h2 className="font-display text-2xl font-extrabold tracking-tight text-brand-700">{title}</h2>
+      <p className="text-ink-600">{intro}</p>
       {children}
     </section>
   );
@@ -137,7 +137,7 @@ function Steps({ items }) {
       {items.map(([head, body], i) => (
         <li key={head} className="flex gap-3">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-800 text-sm font-bold text-gold-300">{i + 1}</span>
-          <p><b className="text-brand-900">{head}.</b> <span className="text-slate-700">{body}</span></p>
+          <p><b className="text-brand-900">{head}.</b> <span className="text-ink-600">{body}</span></p>
         </li>
       ))}
     </ol>
@@ -156,11 +156,11 @@ function Table({ head, rows }) {
 }
 
 function Callout({ title, tone = 'green', children }) {
-  const style = tone === 'gold' ? 'border-gold-500 bg-gold-100' : 'border-brand-600 bg-brand-50';
+  const style = tone === 'gold' ? 'border-gold-500 bg-gold-100' : 'border-brand-700 bg-brand-50';
   return (
-    <div className={`rounded-lg border-l-4 p-4 text-sm ${style}`}>
+    <div className={`rounded-xl border-l-4 p-4 text-sm ${style}`}>
       <p className="mb-1 font-semibold text-brand-900">{title}</p>
-      <p className="text-slate-700">{children}</p>
+      <p className="text-ink-600">{children}</p>
     </div>
   );
 }
@@ -170,9 +170,9 @@ function Faq({ items }) {
     <div className="space-y-2">
       <h3 className="font-semibold text-brand-900">Common questions</h3>
       {items.map(([q, a]) => (
-        <details key={q} className="rounded-lg border border-slate-200 p-3">
+        <details key={q} className="rounded-xl border border-ink-200 bg-white p-3.5">
           <summary className="cursor-pointer font-medium">{q}</summary>
-          <p className="mt-2 text-sm text-slate-700">{a}</p>
+          <p className="mt-2 text-sm text-ink-600">{a}</p>
         </details>
       ))}
     </div>

@@ -1,37 +1,59 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, saveTicket, savedTickets } from '../api.js';
-import { BrandFooter, BrandHeader, HelpLink } from '../components/Brand.jsx';
+import { AppBar, BrandFooter, HelpLink } from '../components/Brand.jsx';
+import Icon from '../components/Icon.jsx';
+import { useLive } from '../live.js';
 
 const CLIENT_TYPES = [
-  { value: 'student', label: 'Student / Parent', idLabel: 'Student ID' },
-  { value: 'employee', label: 'Employee', idLabel: 'Employee ID' },
-  { value: 'visitor', label: 'Visitor / Supplier', idLabel: null },
+  { value: 'student', label: 'Student / Parent', idLabel: 'Student ID', idHint: 'Staff use this to find your account.' },
+  { value: 'employee', label: 'Employee', idLabel: 'Employee ID', idHint: 'Your SPUP employee number.' },
+  { value: 'visitor', label: 'Visitor', idLabel: null },
 ];
+
+/** "16:30:00" → "4:30 PM" */
+const clock = (t) => {
+  if (!t) return null;
+  const [h, m] = t.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+};
 
 export default function TakeNumber() {
   const navigate = useNavigate();
-  const [services, setServices] = useState([]);
+  const [services, setServices] = useState(null);
+  const [waiting, setWaiting] = useState({}); // serviceId → people waiting
   const [office, setOffice] = useState({ priorityEnabled: false, departments: [] });
   const [form, setForm] = useState({ clientType: 'student', serviceId: '', transactionTypeId: '', department: '', clientName: '', clientIdNo: '', contactNo: '', isPriority: false });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const mine = savedTickets();
 
+  const loadWaiting = useCallback(() => api('/queue/now-serving')
+    .then((d) => setWaiting(Object.fromEntries(d.services.map((s) => [s.serviceId, s.waiting]))))
+    .catch(() => {}), []);
+  const connected = useLive({ display: true }, () => loadWaiting());
+
   useEffect(() => {
     api('/services').then(setServices).catch((e) => setError(e.message));
     api('/queue/settings').then(setOffice).catch(() => {});
   }, []);
+  useEffect(() => {
+    loadWaiting();
+    const id = setInterval(loadWaiting, connected ? 60_000 : 20_000);
+    return () => clearInterval(id);
+  }, [loadWaiting, connected]);
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value, ...(k === 'serviceId' ? { transactionTypeId: '' } : {}) }));
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const type = CLIENT_TYPES.find((t) => t.value === form.clientType);
-  const service = services.find((s) => String(s.id) === form.serviceId);
+  const service = services?.find((s) => String(s.id) === form.serviceId);
+  const totalWaiting = (services ?? []).reduce((n, s) => n + (waiting[s.id] ?? 0), 0);
 
   async function submit(e) {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const ticket = await api('/tickets', { method: 'POST', body: { ...form, department: service?.ask_department ? form.department : '' } });
+      const body = { ...form, department: service?.ask_department ? form.department : '', isPriority: office.priorityEnabled && form.isPriority };
+      const ticket = await api('/tickets', { method: 'POST', body });
       saveTicket(ticket.code);
       navigate(`/t/${ticket.code}`);
     } catch (err) {
@@ -41,97 +63,169 @@ export default function TakeNumber() {
     }
   }
 
-  const input = 'w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-brand-700 focus:outline-none';
-
   return (
     <>
-    <BrandHeader title="Take a number" subtitle="Business Affairs Office queue · get your number, then go to class while you wait." />
-    <main className="mx-auto max-w-md p-5">
-      <div className="mb-5 h-1 w-16 rounded bg-gold-400" />
-      <p className="-mt-3 mb-5 text-right"><HelpLink section="payers" /></p>
-
-      {mine.length > 0 && (
-        <div className="mb-5 rounded-lg bg-brand-50 p-3 text-sm">
-          You have a ticket on this phone. {mine.map((c) => <Link key={c} to={`/t/${c}`} className="ml-1 font-semibold text-brand-800 underline">View</Link>)}
-        </div>
-      )}
-
-      <form onSubmit={submit} className="space-y-4">
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">I am a</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {CLIENT_TYPES.map((t) => (
-              <button type="button" key={t.value} onClick={() => setForm((f) => ({ ...f, clientType: t.value }))}
-                className={`rounded-lg border px-2 py-2 text-sm ${form.clientType === t.value ? 'border-brand-800 bg-brand-800 text-white' : 'border-slate-300 bg-white'}`}>
-                {t.label}
-              </button>
-            ))}
+      <AppBar />
+      <form onSubmit={submit} className="mx-auto max-w-md">
+        <div className="space-y-7 px-4 pt-6 pb-8">
+          <div>
+            <p className="over text-gold-800">BAO queue</p>
+            <h1 className="mt-1.5 font-display text-[28px] leading-[34px] font-extrabold tracking-tight text-brand-700">Take a number</h1>
+            <p className="mt-2 text-[17px] leading-[26px] text-ink-600">
+              Get your number here, then wait anywhere on campus. We'll alert you when it's almost your turn.
+            </p>
           </div>
-        </fieldset>
 
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">Service</span>
-          <select required value={form.serviceId} onChange={set('serviceId')} className={input}>
-            <option value="">Choose a service…</option>
-            {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-          {service && <span className="mt-1 block text-xs text-slate-500">{service.description}</span>}
-        </label>
+          {mine.length > 0 && (
+            <div className="card divide-y divide-ink-200 overflow-hidden">
+              {mine.map((c) => (
+                <Link key={c} to={`/t/${c}`} className="flex items-center gap-3 px-4 py-3.5 hover:bg-brand-50">
+                  <span className="flex size-10 items-center justify-center rounded-full bg-gold-100 text-gold-800"><Icon name="clock" /></span>
+                  <span className="flex-1"><b className="block font-semibold">You already have a number</b><span className="text-[13px] text-ink-600">Open it to see your place in line</span></span>
+                  <Icon name="chevron-right" className="text-ink-400" />
+                </Link>
+              ))}
+            </div>
+          )}
 
-        {service?.transaction_types.length > 0 && (
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">Transaction</span>
-            <select required value={form.transactionTypeId} onChange={set('transactionTypeId')} className={input}>
-              <option value="">Choose…</option>
-              {service.transaction_types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </label>
-        )}
+          <div className="card flex items-center gap-4 px-4 py-3.5">
+            <div className="flex flex-1 items-center gap-2.5">
+              <span className={connected ? 'live-dot' : 'size-2.5 shrink-0 rounded-full bg-ink-400'} />
+              <div><p className="font-semibold">{connected ? 'Live queue' : 'Queue'}</p><p className="text-[13px] leading-[18px] text-ink-600">{connected ? 'Updates by itself' : 'Refreshes every few seconds'}</p></div>
+            </div>
+            <span className="w-px self-stretch bg-ink-200" />
+            <div className="flex flex-1 items-center gap-2.5">
+              <Icon name="users" className="text-brand-700" />
+              <div><p className="font-semibold">{totalWaiting} waiting</p><p className="text-[13px] leading-[18px] text-ink-600">at {services?.length ?? 0} counters</p></div>
+            </div>
+          </div>
 
-        {service?.ask_department && (
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">Department</span>
-            <select required value={form.department} onChange={set('department')} className={input}>
-              <option value="">Choose your department…</option>
-              {office.departments.map((d) => <option key={d} value={d}>{d}</option>)}
-            </select>
-          </label>
-        )}
+          <fieldset>
+            <legend className="section-title">I am a</legend>
+            <div className="flex gap-1 rounded-xl bg-ink-100 p-1">
+              {CLIENT_TYPES.map((t) => {
+                const on = form.clientType === t.value;
+                return (
+                  <label key={t.value} className={`flex-auto cursor-pointer rounded-[10px] px-2 py-2.5 text-center text-sm font-semibold whitespace-nowrap has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-700 ${on ? 'bg-white text-brand-700 shadow-card' : 'text-ink-600 hover:text-ink-900'}`}>
+                    <input type="radio" name="clientType" value={t.value} checked={on} onChange={set('clientType')} className="sr-only" />
+                    {t.label}
+                  </label>
+                );
+              })}
+            </div>
+            {form.clientType === 'visitor' && <p className="hint">Visitors and suppliers give a mobile number instead of an ID.</p>}
+          </fieldset>
 
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">Full name</span>
-          <input required value={form.clientName} onChange={set('clientName')} className={input} autoComplete="name" />
-        </label>
+          <fieldset>
+            <legend className="section-title">Which counter?</legend>
+            {!services && !error && <p className="text-ink-600">Loading counters…</p>}
+            <div className="space-y-2">
+              {services?.map((s) => {
+                const on = String(s.id) === form.serviceId;
+                const until = clock(s.cutoff_time);
+                return (
+                  <label key={s.id} className={`flex cursor-pointer items-center gap-3.5 rounded-2xl border-2 px-4 py-3.5 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-brand-700/20 ${on ? 'border-brand-700 bg-brand-50' : 'border-ink-200 bg-white hover:border-ink-300'}`}>
+                    <input type="radio" name="serviceId" value={s.id} required checked={on} className="sr-only"
+                      onChange={() => setForm((f) => ({ ...f, serviceId: String(s.id), transactionTypeId: '' }))} />
+                    <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl font-display text-xl font-extrabold ${on ? 'bg-brand-800 text-gold-400' : 'bg-ink-100 text-brand-700'}`}>{s.prefix}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-display text-base leading-[22px] font-bold">{s.name}</span>
+                      {s.description && <span className="block text-[13px] leading-[18px] text-ink-600">{s.description}</span>}
+                      <span className="mt-1 block text-[13px] leading-[18px] font-semibold text-brand-700">
+                        {waiting[s.id] ?? 0} waiting{until ? ` · numbers until ${until}` : ''}
+                      </span>
+                    </span>
+                    <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${on ? 'bg-brand-700 text-white' : 'border-2 border-ink-400'}`}>
+                      {on && <Icon name="check" size={16} strokeWidth={2.5} />}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
 
-        {type.idLabel ? (
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">{type.idLabel}</span>
-            <input required value={form.clientIdNo} onChange={set('clientIdNo')} className={input} />
-          </label>
-        ) : (
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium">Contact number</span>
-            <input required type="tel" value={form.contactNo} onChange={set('contactNo')} className={input} autoComplete="tel" />
-          </label>
-        )}
+          {service?.transaction_types.length > 0 && (
+            <fieldset>
+              <legend className="section-title">What do you need?</legend>
+              <div className="flex flex-wrap gap-2">
+                {service.transaction_types.map((t) => {
+                  const on = String(t.id) === form.transactionTypeId;
+                  return (
+                    <label key={t.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-2 text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-700 ${on ? 'border-brand-800 bg-brand-800 text-white' : 'border-ink-200 bg-white text-ink-900 hover:border-ink-300'}`}>
+                      <input type="radio" name="transactionTypeId" value={t.id} required checked={on} onChange={set('transactionTypeId')} className="sr-only" />
+                      {on && <Icon name="check" size={16} className="text-gold-400" strokeWidth={2.5} />}
+                      {t.name}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
 
-        {office.priorityEnabled && (
-          <label className="flex items-start gap-3 rounded-lg border border-gold-400 bg-gold-100 p-3 text-sm">
-            <input type="checkbox" className="mt-0.5 h-5 w-5 accent-brand-800" checked={form.isPriority}
-              onChange={(e) => setForm((f) => ({ ...f, isPriority: e.target.checked }))} />
-            <span><b>Priority lane:</b> I am a senior citizen, a person with disability (PWD) or pregnant.
-              <span className="block text-xs text-slate-600">Show your senior citizen or PWD ID at the window. Staff may move you to the regular line without it.</span></span>
-          </label>
-        )}
+          {service?.ask_department && (
+            <label className="block">
+              <span className="section-title block">Your school or department</span>
+              <span className="relative block">
+                <select required value={form.department} onChange={set('department')} className="input appearance-none pr-11">
+                  <option value="">Choose your department…</option>
+                  {office.departments.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+                <Icon name="chevron-down" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-ink-600" />
+              </span>
+              <span className="hint block">Some Assessment windows serve only certain departments.</span>
+            </label>
+          )}
 
-        {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          <fieldset className="space-y-4">
+            <legend className="section-title">Your details</legend>
+            <label className="block">
+              <span className="field-label">Full name</span>
+              <input required value={form.clientName} onChange={set('clientName')} className="input" autoComplete="name" placeholder="e.g. Juan Dela Cruz" />
+            </label>
+            {type.idLabel ? (
+              <label className="block">
+                <span className="field-label">{type.idLabel}</span>
+                <input required value={form.clientIdNo} onChange={set('clientIdNo')} className="input" placeholder="e.g. 2021-00123" />
+                <span className="hint block">{type.idHint}</span>
+              </label>
+            ) : (
+              <label className="block">
+                <span className="field-label">Mobile number</span>
+                <input required type="tel" value={form.contactNo} onChange={set('contactNo')} className="input" autoComplete="tel" placeholder="09XX XXX XXXX" />
+                <span className="hint block">Staff call this number if they need to reach you.</span>
+              </label>
+            )}
+          </fieldset>
 
-        <button disabled={busy} className="w-full rounded-lg bg-brand-800 py-3 font-semibold text-white shadow-sm ring-2 ring-gold-400/0 hover:bg-brand-700 hover:ring-gold-400 disabled:opacity-60">
-          {busy ? 'Getting your number…' : 'Get my number'}
-        </button>
+          {office.priorityEnabled && (
+            <label className={`flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-gold-400/40 ${form.isPriority ? 'border-gold-500 bg-gold-100' : 'border-ink-200 bg-white'}`}>
+              <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-700" checked={form.isPriority}
+                onChange={(e) => setForm((f) => ({ ...f, isPriority: e.target.checked }))} />
+              <span>
+                <span className="flex items-center gap-2 font-display font-bold"><Icon name="priority" size={18} className="text-gold-800" />Priority lane</span>
+                <span className="mt-0.5 block text-[15px]">I am a senior citizen, a person with disability (PWD) or pregnant.</span>
+                <span className="hint block">Show your senior citizen or PWD ID at the window. Without it, staff may move you to the regular line.</span>
+              </span>
+            </label>
+          )}
+
+          <p className="flex items-start gap-2.5 text-[13px] leading-[18px] text-ink-600">
+            <Icon name="lock" size={18} />
+            <span>Only BAO staff see your name and ID. They are deleted automatically, as the Data Privacy Act (RA 10173) requires.</span>
+          </p>
+        </div>
+
+        <div className="sticky bottom-0 z-10 border-t border-ink-200 bg-white px-4 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(23_35_27/0.06)] sm:rounded-t-2xl">
+          {error && <p role="alert" className="notice notice-error mb-3"><Icon name="x" size={18} /><span>{error}</span></p>}
+          <button disabled={busy || !services} className="btn btn-primary w-full">
+            {busy ? 'Getting your number…' : <>Get my number<Icon name="chevron-right" /></>}
+          </button>
+          <p className="mt-3 text-center text-[13px] leading-[18px] text-ink-600">
+            No phone? Ask the BAO counter for a number. <HelpLink section="payers">How it works</HelpLink>
+          </p>
+        </div>
       </form>
-    </main>
-    <BrandFooter />
+      <BrandFooter />
     </>
   );
 }

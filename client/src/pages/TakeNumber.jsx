@@ -70,8 +70,8 @@ export default function TakeNumber() {
         <div className="space-y-7 px-4 pt-6 pb-8">
           <div>
             <p className="over text-gold-800">BAO queue</p>
-            <h1 className="mt-1.5 font-display text-[28px] leading-[34px] font-extrabold tracking-tight text-brand-700">Take a number</h1>
-            <p className="mt-2 text-[17px] leading-[26px] text-ink-600">
+            <h1 className="mt-1.5 font-display text-[28px] leading-8.5 font-extrabold tracking-tight text-brand-700">Take a number</h1>
+            <p className="mt-2 text-[17px] leading-6.5 text-ink-600">
               Get your number here, then wait anywhere on campus. We'll alert you when it's almost your turn.
             </p>
           </div>
@@ -91,12 +91,12 @@ export default function TakeNumber() {
           <div className="card flex items-center gap-4 px-4 py-3.5">
             <div className="flex flex-1 items-center gap-2.5">
               <span className={connected ? 'live-dot' : 'size-2.5 shrink-0 rounded-full bg-ink-400'} />
-              <div><p className="font-semibold">{connected ? 'Live queue' : 'Queue'}</p><p className="text-[13px] leading-[18px] text-ink-600">{connected ? 'Updates by itself' : 'Refreshes every few seconds'}</p></div>
+              <div><p className="font-semibold">{connected ? 'Live queue' : 'Queue'}</p><p className="text-[13px] leading-4.5 text-ink-600">{connected ? 'Updates by itself' : 'Refreshes every few seconds'}</p></div>
             </div>
             <span className="w-px self-stretch bg-ink-200" />
             <div className="flex flex-1 items-center gap-2.5">
               <Icon name="users" className="text-brand-700" />
-              <div><p className="font-semibold">{totalWaiting} waiting</p><p className="text-[13px] leading-[18px] text-ink-600">at {services?.length ?? 0} counters</p></div>
+              <div><p className="font-semibold">{totalWaiting} waiting</p><p className="text-[13px] leading-4.5 text-ink-600">at {services?.length ?? 0} counters</p></div>
             </div>
           </div>
 
@@ -106,7 +106,7 @@ export default function TakeNumber() {
               {CLIENT_TYPES.map((t) => {
                 const on = form.clientType === t.value;
                 return (
-                  <label key={t.value} className={`flex-auto cursor-pointer rounded-[10px] px-2 py-2.5 text-center text-sm font-semibold whitespace-nowrap has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-700 ${on ? 'bg-white text-brand-700 shadow-card' : 'text-ink-600 hover:text-ink-900'}`}>
+                  <label key={t.value} className={`flex-auto cursor-pointer rounded-[10px] px-2 py-2.5 text-center text-sm font-semibold whitespace-nowrap has-focus-visible:ring-2 has-focus-visible:ring-brand-700 ${on ? 'bg-white text-brand-700 shadow-card' : 'text-ink-600 hover:text-ink-900'}`}>
                     <input type="radio" name="clientType" value={t.value} checked={on} onChange={set('clientType')} className="sr-only" />
                     {t.label}
                   </label>
@@ -124,15 +124,16 @@ export default function TakeNumber() {
                 const on = String(s.id) === form.serviceId;
                 const until = clock(s.cutoff_time);
                 return (
-                  <label key={s.id} className={`flex cursor-pointer items-center gap-3.5 rounded-2xl border-2 px-4 py-3.5 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-brand-700/20 ${on ? 'border-brand-700 bg-brand-50' : 'border-ink-200 bg-white hover:border-ink-300'}`}>
+                  <label key={s.id} className={`flex cursor-pointer items-center gap-3.5 rounded-2xl border-2 px-4 py-3.5 transition-colors has-focus-visible:ring-4 has-focus-visible:ring-brand-700/20 ${on ? 'border-brand-700 bg-brand-50' : 'border-ink-200 bg-white hover:border-ink-300'}`}>
                     <input type="radio" name="serviceId" value={s.id} required checked={on} className="sr-only"
                       onChange={() => setForm((f) => ({ ...f, serviceId: String(s.id), transactionTypeId: '' }))} />
                     <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl font-display text-xl font-extrabold ${on ? 'bg-brand-800 text-gold-400' : 'bg-ink-100 text-brand-700'}`}>{s.prefix}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-display text-base leading-[22px] font-bold">{s.name}</span>
-                      {s.description && <span className="block text-[13px] leading-[18px] text-ink-600">{s.description}</span>}
-                      <span className="mt-1 block text-[13px] leading-[18px] font-semibold text-brand-700">
-                        {waiting[s.id] ?? 0} waiting{until ? ` · numbers until ${until}` : ''}
+                      <span className="block font-display text-base leading-5.5 font-bold">{s.name}</span>
+                      {s.description && <span className="block text-[13px] leading-4.5 text-ink-600">{s.description}</span>}
+                      <span className="mt-1.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] leading-4.5">
+                        <span className="flex items-center gap-1 font-semibold text-brand-700"><Icon name="users" size={14} />{waiting[s.id] ?? 0} waiting</span>
+                        {until && <span className="flex items-center gap-1 font-medium text-ink-600"><Icon name="clock" size={14} />Until {until}</span>}
                       </span>
                     </span>
                     <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${on ? 'bg-brand-700 text-white' : 'border-2 border-ink-400'}`}>
@@ -151,7 +152,7 @@ export default function TakeNumber() {
                 {service.transaction_types.map((t) => {
                   const on = String(t.id) === form.transactionTypeId;
                   return (
-                    <label key={t.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-2 text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-700 ${on ? 'border-brand-800 bg-brand-800 text-white' : 'border-ink-200 bg-white text-ink-900 hover:border-ink-300'}`}>
+                    <label key={t.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-2 text-sm font-semibold has-focus-visible:ring-2 has-focus-visible:ring-brand-700 ${on ? 'border-brand-800 bg-brand-800 text-white' : 'border-ink-200 bg-white text-ink-900 hover:border-ink-300'}`}>
                       <input type="radio" name="transactionTypeId" value={t.id} required checked={on} onChange={set('transactionTypeId')} className="sr-only" />
                       {on && <Icon name="check" size={16} className="text-gold-400" strokeWidth={2.5} />}
                       {t.name}
@@ -198,7 +199,7 @@ export default function TakeNumber() {
           </fieldset>
 
           {office.priorityEnabled && (
-            <label className={`flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-gold-400/40 ${form.isPriority ? 'border-gold-500 bg-gold-100' : 'border-ink-200 bg-white'}`}>
+            <label className={`flex cursor-pointer items-start gap-3.5 rounded-2xl border-2 p-4 has-focus-visible:ring-4 has-focus-visible:ring-gold-400/40 ${form.isPriority ? 'border-gold-500 bg-gold-100' : 'border-ink-200 bg-white'}`}>
               <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand-700" checked={form.isPriority}
                 onChange={(e) => setForm((f) => ({ ...f, isPriority: e.target.checked }))} />
               <span>
@@ -209,7 +210,7 @@ export default function TakeNumber() {
             </label>
           )}
 
-          <p className="flex items-start gap-2.5 text-[13px] leading-[18px] text-ink-600">
+          <p className="flex items-start gap-2.5 text-[13px] leading-4.5 text-ink-600">
             <Icon name="lock" size={18} />
             <span>Only BAO staff see your name and ID. They are deleted automatically, as the Data Privacy Act (RA 10173) requires.</span>
           </p>
@@ -220,7 +221,7 @@ export default function TakeNumber() {
           <button disabled={busy || !services} className="btn btn-primary w-full">
             {busy ? 'Getting your number…' : <>Get my number<Icon name="chevron-right" /></>}
           </button>
-          <p className="mt-3 text-center text-[13px] leading-[18px] text-ink-600">
+          <p className="mt-3 text-center text-[13px] leading-4.5 text-ink-600">
             No phone? Ask the BAO counter for a number. <HelpLink section="payers">How it works</HelpLink>
           </p>
         </div>

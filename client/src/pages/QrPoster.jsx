@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Logo } from '../components/Brand.jsx';
+import { Logo, Motto } from '../components/Brand.jsx';
 import Icon from '../components/Icon.jsx';
 
 // Fixed QR poster to print and post at the BAO. It points to the take-a-number page.
@@ -21,8 +21,8 @@ export default function QrPoster() {
         <button onClick={() => window.print()} className="btn btn-primary btn-md"><Icon name="printer" size={18} />Print</button>
       </div>
 
-      <article className={`mx-auto flex aspect-[210/297] max-w-[210mm] flex-col overflow-hidden rounded-xl bg-white text-center shadow-raised print:h-[297mm] print:rounded-none print:shadow-none ${exact}`}>
-        <header className="flex flex-col items-center gap-2 border-b-[10px] border-gold-400 bg-brand-800 px-10 pt-8 pb-7">
+      <article className={`mx-auto flex aspect-210/297 max-w-[210mm] flex-col overflow-hidden rounded-xl bg-white text-center shadow-raised print:h-[297mm] print:rounded-none print:shadow-none ${exact}`}>
+        <header className="flex flex-col items-center gap-2 border-b-10 border-gold-400 bg-brand-800 px-10 pt-8 pb-7">
           <Logo size={100} />
           <p className="mt-1 font-wordmark text-[clamp(22px,4.5vw,36px)] leading-tight text-gold-400">St. Paul University Philippines</p>
           <p className="font-display text-sm font-semibold tracking-[0.28em] text-white">BUSINESS AFFAIRS OFFICE</p>
@@ -46,7 +46,7 @@ export default function QrPoster() {
               <li key={h} className="rounded-[18px] bg-brand-50 p-4">
                 <span className="mb-2.5 flex size-8 items-center justify-center rounded-full bg-brand-800 font-display text-[15px] font-extrabold text-gold-400">{i + 1}</span>
                 <b className="font-display text-base font-bold text-brand-800">{h}</b>
-                <p className="mt-1 text-[13px] leading-[18px] text-ink-600">{b}</p>
+                <p className="mt-1 text-[13px] leading-4.5 text-ink-600">{b}</p>
               </li>
             ))}
           </ol>
@@ -54,7 +54,7 @@ export default function QrPoster() {
         </div>
 
         <footer className="bg-brand-900 py-4">
-          <span className="over text-[11px] tracking-[0.2em] text-gold-400">Caritas · Veritas · Scientia</span>
+          <Motto />
         </footer>
       </article>
     </div>

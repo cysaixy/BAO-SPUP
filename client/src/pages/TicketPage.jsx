@@ -98,35 +98,39 @@ export default function TicketPage() {
         )}
 
         <article className="overflow-hidden rounded-3xl bg-white shadow-raised">
-          <div className={`border-t-[6px] border-gold-400 px-[22px] pt-5 pb-6 text-white ${ended ? 'bg-ink-600' : 'bg-brand-800'}`}>
+          <div className={`border-t-[6px] border-gold-400 px-5.5 pt-5 pb-6 text-white ${ended ? 'bg-ink-600' : 'bg-brand-800'}`}>
             <div className="flex items-center justify-between gap-3">
               <span className="over text-gold-400">Your number</span>
-              <span className={`pill ${status.pill}`}><span className="pill-dot" />{status.label}</span>
+              <span className={`pill ${status.pill}`}>{status.label}</span>
             </div>
-            <p className="mt-2.5 font-display text-[76px] leading-[80px] font-extrabold tracking-tight">{t.number}</p>
-            <p className="mt-0.5 text-[17px] leading-6 font-medium">{t.service}{t.transactionType ? ` · ${t.transactionType}` : ''}</p>
-            {t.department && <p className="mt-1 flex items-center gap-1.5 text-[13px] leading-[18px] text-white/85"><Icon name="school" size={16} className="text-gold-400" />{t.department}</p>}
-            <p className="mt-1.5 text-[13px] leading-[18px] text-white/70">Taken {time(t.createdAt)}{t.clientName ? ` · ${t.clientName}` : ''}</p>
+            <p className="mt-2.5 font-display text-[76px] leading-20 font-extrabold tracking-tight">{t.number}</p>
+            <p className="mt-0.5 text-[17px] leading-6 font-semibold">{t.service}</p>
+            {t.transactionType && <p className="text-[15px] leading-5.5 text-white/85">{t.transactionType}</p>}
+            {t.department && <p className="mt-1.5 flex items-center gap-1.5 text-[13px] leading-4.5 text-white/85"><Icon name="school" size={16} className="text-gold-400" />{t.department}</p>}
+            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] leading-4.5 text-white/70">
+              <span className="flex items-center gap-1.5"><Icon name="clock" size={14} />Taken {time(t.createdAt)}</span>
+              {t.clientName && <span className="flex items-center gap-1.5"><Icon name="user" size={14} />{t.clientName}</span>}
+            </p>
             {t.isPriority && !ended && (
-              <p className="mt-3 flex items-start gap-2 rounded-xl bg-gold-400 px-3 py-2 text-[13px] leading-[18px] font-semibold text-brand-900">
+              <p className="mt-3 flex items-start gap-2 rounded-xl bg-gold-400 px-3 py-2 text-[13px] leading-4.5 font-semibold text-brand-900">
                 <Icon name="priority" size={18} />Priority lane. Bring your senior citizen or PWD ID to the window.
               </p>
             )}
           </div>
           <div className="relative flex h-6 items-center bg-white" aria-hidden>
             <span className="absolute -left-3 size-6 rounded-full bg-ink-50" />
-            <span className="mx-[18px] flex-1 border-t-2 border-dashed border-ink-200" />
+            <span className="mx-4.5 flex-1 border-t-2 border-dashed border-ink-200" />
             <span className="absolute -right-3 size-6 rounded-full bg-ink-50" />
           </div>
           {t.status === 'waiting' ? (
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-[18px] px-[22px] pt-1 pb-[22px]">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-4.5 px-5.5 pt-1 pb-5.5">
               <Stat label="Now serving" value={t.nowServing ?? '—'} />
               <Stat label="Your place" value={t.position === 1 ? 'Next in line' : `${ordinal(t.position)} in line`} />
               <Stat label="Estimated wait" value={t.estimatedWaitMinutes < 1 ? 'Any moment' : `~${t.estimatedWaitMinutes} min`} />
               <Stat label="Come back by" value={time(t.comeBackBy)} />
             </dl>
           ) : (
-            <p className="px-[22px] pt-1 pb-[22px] text-[17px] leading-[26px] text-ink-900">
+            <p className="px-5.5 pt-1 pb-5.5 text-[17px] leading-6.5 text-ink-900">
               {t.status === 'served' && 'Done. Thank you for visiting the Business Affairs Office!'}
               {t.status === 'cancelled' && 'You gave up this number. Take a new one whenever you are ready.'}
               {t.status === 'skipped' && 'You were called but were not at the counter.'}
@@ -142,7 +146,7 @@ export default function TicketPage() {
             <Progress t={t} />
             <Alerts code={code} />
             <InstallCard />
-            <p className="flex items-center justify-center gap-2.5 text-[13px] leading-[18px] text-ink-600">
+            <p className="flex items-center justify-center gap-2.5 text-[13px] leading-4.5 text-ink-600">
               <span className={connected ? 'live-dot' : 'size-2.5 shrink-0 rounded-full bg-ink-400'} />
               {connected ? 'Live. This page updates by itself, so you can lock your phone.' : 'Updating every few seconds. Keep this page open or bookmark it.'}
             </p>
@@ -165,7 +169,7 @@ export default function TicketPage() {
             <Link to="/" className="font-semibold text-brand-700 underline underline-offset-3">Take a number for another counter</Link>
           )}
           {t.status === 'waiting' && (
-            <button onClick={cancel} className="cursor-pointer text-sm font-semibold text-danger-600 underline underline-offset-3">I don't need this number anymore</button>
+            <button onClick={cancel} className="cursor-pointer px-2 py-2.5 text-sm font-semibold text-danger-600 underline underline-offset-3">I don't need this number anymore</button>
           )}
           <HelpLink section="payers" className="text-sm" />
         </div>
@@ -181,25 +185,26 @@ function YourTurn({ t, grace }) {
     <div className="flex min-h-dvh flex-col bg-brand-800 text-white">
       <AppBar />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center px-6 pt-10 pb-8 text-center" aria-live="assertive">
-        <span className="pill bg-gold-400 px-3.5 py-1.5 text-sm text-brand-900"><span className="pill-dot" />It's your turn</span>
-        <div className="relative mt-7 flex size-[260px] items-center justify-center rounded-full bg-gold-400/10 min-[380px]:size-[286px]">
+        <span className="pill bg-gold-400 px-3.5 py-1.5 text-sm text-brand-900"><Icon name="bell" size={16} />It's your turn</span>
+        <div className="relative mt-7 flex size-65 items-center justify-center rounded-full bg-gold-400/10 min-[380px]:size-71.5">
           <span className="absolute inset-0 rounded-full bg-gold-400/15 motion-safe:animate-ping [animation-duration:2s]" aria-hidden />
-          <div className="relative flex size-[216px] items-center justify-center rounded-full bg-gold-400/15 min-[380px]:size-[240px]">
-            <div className="flex size-[178px] items-center justify-center rounded-full bg-white shadow-[0_12px_32px_rgb(0_0_0/0.25)] min-[380px]:size-[196px]">
+          <div className="relative flex size-54 items-center justify-center rounded-full bg-gold-400/15 min-[380px]:size-60">
+            <div className="flex size-44.5 items-center justify-center rounded-full bg-white shadow-[0_12px_32px_rgb(0_0_0/0.25)] min-[380px]:size-49">
               <span className="font-display text-[52px] leading-none font-extrabold tracking-tight text-brand-700 min-[380px]:text-[58px]">{t.number}</span>
             </div>
           </div>
         </div>
         <p className="over mt-7 text-sm tracking-[0.12em] text-white/70">Please go to</p>
-        <p className="mt-2 font-display text-[44px] leading-[48px] font-extrabold text-gold-400">{t.windowNo ? `Window ${t.windowNo}` : 'the BAO'}</p>
-        <p className="mt-1.5 text-white/80">{t.service}{t.transactionType ? ` · ${t.transactionType}` : ''}</p>
-        {t.isPriority && <p className="mt-3 text-sm font-semibold text-gold-400">Priority lane · have your senior citizen or PWD ID ready</p>}
+        <p className="mt-2 font-display text-[44px] leading-12 font-extrabold text-gold-400">{t.windowNo ? `Window ${t.windowNo}` : 'the BAO'}</p>
+        <p className="mt-1.5 font-semibold text-white/90">{t.service}</p>
+        {t.transactionType && <p className="text-white/75">{t.transactionType}</p>}
+        {t.isPriority && <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-gold-400"><Icon name="priority" size={16} />Priority lane: have your senior citizen or PWD ID ready</p>}
         <p className="mt-7 flex items-start gap-3 rounded-2xl border border-white/15 bg-white/8 px-4 py-3.5 text-left">
           <Icon name="clock" className="mt-0.5 text-gold-400" />
           <span>Go to the Business Affairs Office now. We hold your number for <b className="font-semibold">{grace} minutes</b>.</span>
         </p>
       </main>
-      <p className="border-t border-white/10 bg-brand-900 px-4 py-[18px] text-center text-sm text-white/80">Show this screen to the staff at the counter</p>
+      <p className="border-t border-white/10 bg-brand-900 px-4 pt-4.5 pb-[calc(1.125rem+env(safe-area-inset-bottom))] text-center text-sm text-white/80">Show this screen to the staff at the counter</p>
     </div>
   );
 }
@@ -210,7 +215,7 @@ function Progress({ t }) {
   const shown = Math.min(ahead, 3);
   const extra = ahead - shown;
   return (
-    <section className="card px-[18px] pt-[18px] pb-4">
+    <section className="card px-4.5 pt-4.5 pb-4">
       <div className="flex items-center justify-between gap-3">
         <b className="font-semibold">{ahead === 0 ? "You're next" : `${ahead} ${ahead === 1 ? 'person' : 'people'} ahead of you`}</b>
         <span className="text-[13px] text-ink-600">Updated {time(new Date().toISOString())}</span>
@@ -227,7 +232,7 @@ function Progress({ t }) {
         <Bar done={ahead === 0} />
         <Node label={t.number} sub="you" kind="you" />
       </div>
-      {ahead > 0 && <p className="mt-3 text-[13px] leading-[18px] text-ink-600">Some people took a number earlier and are on their way back, so the line can move faster than it looks.</p>}
+      {ahead > 0 && <p className="mt-3 text-[13px] leading-4.5 text-ink-600">Some people took a number earlier and are on their way back, so the line can move faster than it looks.</p>}
     </section>
   );
 }
@@ -235,15 +240,15 @@ function Progress({ t }) {
 function Node({ label, sub, kind }) {
   const dot = kind === 'done' ? 'border-brand-700 bg-brand-700' : kind === 'you' ? 'border-gold-400 bg-gold-400 ring-4 ring-gold-100' : 'border-ink-400 bg-white';
   return (
-    <span className="flex w-[58px] shrink-0 flex-col items-center gap-1.5">
+    <span className="flex w-11 shrink-0 flex-col items-center gap-1.5 min-[360px]:w-14.5">
       <span className={`size-4 rounded-full border-2 ${dot}`} />
       <span className={`font-display text-[13px] leading-4 font-bold ${kind === 'you' ? 'text-ink-900' : 'text-ink-600'}`}>{label || ' '}</span>
-      <span className="text-[11px] leading-[14px] text-ink-600">{sub || ' '}</span>
+      <span className="text-[11px] leading-3.5 text-ink-600">{sub || ' '}</span>
     </span>
   );
 }
 
-const Bar = ({ done }) => <span className={`mt-[7px] h-0.5 flex-1 ${done ? 'bg-brand-700' : 'bg-ink-200'}`} />;
+const Bar = ({ done }) => <span className={`mt-1.75 h-0.5 flex-1 ${done ? 'bg-brand-700' : 'bg-ink-200'}`} />;
 
 /** Sound + vibration when the client is called while the page is open. */
 function signalTurn() {
@@ -270,12 +275,12 @@ function Alerts({ code }) {
     'server-off': 'Alerts are not available right now. Use the calendar reminder.',
   };
   return (
-    <section className="card space-y-4 p-[18px]">
+    <section className="card space-y-4 p-4.5">
       <div className="flex items-start gap-3.5">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name="bell" size={22} /></span>
         <div>
           <h2 className="font-display text-base font-bold">Get alerted on this phone</h2>
-          <p className="mt-0.5 text-[13px] leading-[18px] text-ink-600">We'll notify you when your turn is near and when it's your turn.</p>
+          <p className="mt-0.5 text-[13px] leading-4.5 text-ink-600">We'll notify you when your turn is near and when it's your turn.</p>
         </div>
       </div>
       <div className="space-y-2">
@@ -289,7 +294,7 @@ function Alerts({ code }) {
         )}
         {messages[state] && <p className="notice notice-warn"><Icon name="bell" size={18} /><span>{messages[state]}</span></p>}
         <a href={apiUrl(`/tickets/${code}/calendar.ics`)} className="btn btn-secondary w-full"><Icon name="calendar" />Add a calendar reminder</a>
-        <p className="text-center text-[13px] leading-[18px] text-ink-600">Reminds you 10 minutes before your estimated turn. Works on any phone.</p>
+        <p className="text-center text-[13px] leading-4.5 text-ink-600">Reminds you 10 minutes before your estimated turn. Works on any phone.</p>
       </div>
     </section>
   );
@@ -307,12 +312,12 @@ function InstallCard() {
   if (hidden || (!prompt && !isIOS())) return null;
   const hide = () => { localStorage.setItem('bao.installHidden', '1'); setHidden(true); };
   return (
-    <section className="card p-[18px]">
+    <section className="card p-4.5">
       <div className="flex items-start gap-3.5">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gold-100 text-gold-800"><Icon name="smartphone" size={22} /></span>
         <div>
           <h2 className="font-display text-base font-bold">Install BAO Queue</h2>
-          <p className="mt-0.5 text-[13px] leading-[18px] text-ink-600">Opens like an app and gets alerts even when it's closed.</p>
+          <p className="mt-0.5 text-[13px] leading-4.5 text-ink-600">Opens like an app and gets alerts even when it's closed.</p>
         </div>
       </div>
       {prompt ? (
@@ -347,12 +352,12 @@ function Feedback({ code, done, onDone }) {
     finally { setBusy(false); }
   }
   return (
-    <form onSubmit={submit} className="card space-y-4 p-[18px]">
+    <form onSubmit={submit} className="card space-y-4 p-4.5">
       <div className="flex items-start gap-3.5">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gold-100 text-gold-800"><Icon name="star" size={22} /></span>
         <div>
           <h2 className="font-display text-base font-bold">How was your BAO visit today?</h2>
-          <p className="mt-0.5 text-[13px] leading-[18px] text-ink-600">It takes a few seconds and helps the office improve.</p>
+          <p className="mt-0.5 text-[13px] leading-4.5 text-ink-600">It takes a few seconds and helps the office improve.</p>
         </div>
       </div>
       <div>
@@ -392,7 +397,7 @@ function Stat({ label, value }) {
   return (
     <div>
       <dt className="over mb-1 text-ink-600">{label}</dt>
-      <dd className="font-display text-xl leading-[26px] font-bold text-ink-900">{value}</dd>
+      <dd className="font-display text-xl leading-6.5 font-bold text-ink-900">{value}</dd>
     </div>
   );
 }

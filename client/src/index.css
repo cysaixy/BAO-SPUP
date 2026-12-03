@@ -43,6 +43,12 @@
   --shadow-raised: 0 12px 32px -6px rgb(0 56 28 / 0.18);
 }
 
+html {
+  -webkit-text-size-adjust: 100%; /* iOS: don't enlarge text in landscape */
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent; /* iOS/Android: no grey flash on tap */
+}
+
 body {
   background: var(--color-ink-50);
   color: var(--color-ink-900);
@@ -70,19 +76,40 @@ body {
     @apply h-13 w-full rounded-xl border-[1.5px] border-ink-200 bg-white px-4 text-[17px] text-ink-900 placeholder:text-ink-400
       focus:border-brand-700 focus:ring-4 focus:ring-brand-700/15 focus:outline-none disabled:bg-ink-100 disabled:text-ink-600;
   }
-  .input-sm { @apply h-10 rounded-[10px] px-3 text-[15px]; }
-  .hint { @apply mt-1.5 text-[13px] leading-[18px] text-ink-600; }
+  /* 16px on touch screens (phones, tablets): iOS Safari zooms into any field smaller than that */
+  .input-sm { @apply h-10 rounded-[10px] px-3 text-[15px] pointer-coarse:text-base; }
+  .hint { @apply mt-1.5 text-[13px] leading-4.5 text-ink-600; }
 
   .over { @apply font-display text-xs font-semibold tracking-[0.08em] uppercase; }
   .section-title { @apply mb-3 font-display text-base font-bold text-ink-900; }
 
-  .pill { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] leading-[18px] font-semibold whitespace-nowrap; }
-  .pill-dot { @apply size-2 shrink-0 rounded-full bg-current; }
+  .pill { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] leading-4.5 font-semibold whitespace-nowrap; }
 
-  .notice { @apply flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-[13px] leading-[18px]; }
+  .notice { @apply flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-[13px] leading-4.5; }
   .notice-info { @apply bg-brand-50 text-brand-700; }
   .notice-warn { @apply bg-warn-50 text-warn-700; }
   .notice-error { @apply bg-danger-50 text-danger-600; }
 
   .live-dot { @apply size-2.5 shrink-0 rounded-full bg-green-600 ring-4 ring-green-600/20; }
 }
+
+/* Phones with a notch or rounded corners (iPhone, many Android phones). index.html uses viewport-fit=cover,
+   so bars and page edges keep their content clear of the notch, status bar and home indicator.
+   Left unlayered on purpose so these win over the px-* utilities on the same element. */
+:root { --gutter: 1rem; }
+@media (min-width: 40rem) { :root { --gutter: 1.25rem; } }
+@media (min-width: 64rem) { :root { --gutter: 2rem; } }
+.safe-x {
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+.safe-top { padding-top: env(safe-area-inset-top); }
+
+/* Older iPhones (iOS before 15.4) don't know dvh */
+@supports not (height: 100dvh) {
+  .min-h-dvh { min-height: 100vh; }
+  .h-dvh { height: 100vh; }
+}
+
+/* iOS centres the value inside date and time fields; keep it aligned like the other fields */
+input::-webkit-date-and-time-value { text-align: left; }

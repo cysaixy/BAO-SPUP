@@ -33,16 +33,16 @@ export default function AdminPage() {
         <NavItem onClick={() => { setStaffSession(null); navigate('/staff/login'); }} icon="log-out" label="Log out" />
       </StaffBar>
       <nav className="border-b border-ink-200 bg-white print:hidden" aria-label="Admin sections">
-        <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-5 lg:px-8">
+        <div className="safe-x mx-auto flex max-w-7xl gap-1 overflow-x-auto">
           {TABS.map(([id, label, icon]) => (
             <button key={id} onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined}
-              className={`flex shrink-0 cursor-pointer items-center gap-2 border-b-[3px] px-3.5 pt-4 pb-[13px] text-[15px] font-semibold ${tab === id ? 'border-brand-700 text-brand-700' : 'border-transparent text-ink-600 hover:text-ink-900'}`}>
+              className={`flex shrink-0 cursor-pointer items-center gap-2 border-b-[3px] px-3.5 pt-4 pb-3.25 text-[15px] font-semibold ${tab === id ? 'border-brand-700 text-brand-700' : 'border-transparent text-ink-600 hover:text-ink-900'}`}>
               <Icon name={icon} size={18} />{label}
             </button>
           ))}
         </div>
       </nav>
-      <main className="mx-auto max-w-7xl space-y-6 px-5 py-7 lg:px-8">
+      <main className="safe-x mx-auto max-w-7xl space-y-6 py-7">
         {tab === 'reports' && <Reports />}
         {tab === 'services' && <Services />}
         {tab === 'staff' && <Staff />}
@@ -117,7 +117,7 @@ function Reports() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-[28px] leading-[34px] font-extrabold tracking-tight text-brand-700">Reports</h1>
+          <h1 className="font-display text-[28px] leading-8.5 font-extrabold tracking-tight text-brand-700">Reports</h1>
           <p className="mt-1 text-ink-600">{label}</p>
         </div>
         <div className="flex flex-wrap items-end gap-2 print:hidden">
@@ -155,7 +155,7 @@ function Reports() {
                   <tbody className="tabular-nums">
                     {r.byService.map((s) => (
                       <tr key={s.id}>
-                        <td className={`${td} whitespace-nowrap`}><b className="font-display font-bold text-brand-700">{s.prefix}</b> · {s.name}</td>
+                        <td className={`${td} whitespace-nowrap`}><span className="flex items-center gap-2.5"><span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-800 font-display text-[13px] font-extrabold text-gold-400">{s.prefix}</span>{s.name}</span></td>
                         {[s.total, s.served, s.skipped, s.transferred, s.cancelled, s.priority ?? 0].map((n, i) => <td key={i} className={`${td} text-right`}>{n}</td>)}
                         <td className={`${td} text-right whitespace-nowrap`}>{s.avg_wait_min != null ? `${s.avg_wait_min} min` : '—'}</td>
                         <td className={`${td} text-right whitespace-nowrap`}>{s.avg_service_min != null ? `${s.avg_service_min} min` : '—'}</td>
@@ -196,7 +196,7 @@ function Reports() {
                 rows={(r.byDepartment ?? []).map((d) => [d.department, d.total, d.served, d.avg_wait_min != null ? `${d.avg_wait_min} min` : '—'])} />
             </Card>
 
-            <Card title="Client satisfaction" right={avgRating && <span className="text-[13px] text-ink-600">{avgRating} average · {rated} ratings</span>}>
+            <Card title="Client satisfaction" right={avgRating && <span className="text-[13px] text-ink-600">{avgRating} average from {rated} ratings</span>}>
               {rated === 0 ? <p className="text-ink-600">No ratings yet for this period.</p> : (
                 <ul className="space-y-2.5">
                   {[5, 4, 3, 2, 1].map((n) => {
@@ -217,14 +217,15 @@ function Reports() {
 
             <Card title="Client comments" flush right={r.comments?.length > 0 && <span className="text-[13px] text-ink-600">{r.comments.length} comments</span>}>
               {!r.comments?.length ? <p className="px-5 py-6 text-ink-600">No comments for this period.</p> : (
-                <ul className="max-h-[420px] divide-y divide-ink-200 overflow-y-auto">
+                <ul className="max-h-105 divide-y divide-ink-200 overflow-y-auto">
                   {r.comments.map((c, i) => (
                     <li key={i} className="px-5 py-3.5">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="flex text-gold-500" aria-label={`${c.rating} of 5 stars`}>
                           {[1, 2, 3, 4, 5].map((n) => <Icon key={n} name="star" size={14} filled={n <= c.rating} className={n <= c.rating ? '' : 'text-ink-300'} />)}
                         </span>
-                        <span className="text-[13px] text-ink-600">{c.service} · {new Date(c.rated_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                        <span className="rounded-md bg-ink-100 px-2 text-[12px] leading-5 font-semibold text-ink-900">{c.service}</span>
+                        <span className="text-[13px] text-ink-600">{new Date(c.rated_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
                       </div>
                       <p className="mt-1 text-[15px]">{c.feedback}</p>
                     </li>
@@ -243,7 +244,7 @@ const fmtHour = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 
 function Kpi({ label, value, sub, good = false, className = '' }) {
   return (
-    <div className={`card flex flex-col gap-1.5 px-4 py-4 sm:px-5 sm:py-[18px] ${className}`}>
+    <div className={`card flex flex-col gap-1.5 px-4 py-4 sm:px-5 sm:py-4.5 ${className}`}>
       <span className="over text-ink-600">{label}</span>
       <span className="font-display text-[30px] leading-9 font-extrabold">{value}</span>
       {sub && <span className={`text-[13px] ${good ? 'font-semibold text-brand-700' : 'text-ink-600'}`}>{sub}</span>}
@@ -287,7 +288,7 @@ function PageTitle({ title, sub, right }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-display text-[28px] leading-[34px] font-extrabold tracking-tight text-brand-700">{title}</h1>
+        <h1 className="font-display text-[28px] leading-8.5 font-extrabold tracking-tight text-brand-700">{title}</h1>
         {sub && <p className="mt-1 text-ink-600">{sub}</p>}
       </div>
       {right}
@@ -304,7 +305,7 @@ function ServiceCard({ s, run }) {
   return (
     <Card
       title={<span className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-[10px] bg-brand-800 font-display text-base font-extrabold text-gold-400">{s.prefix}</span>{s.name}</span>}
-      right={<span className={`pill ${s.is_active ? 'bg-brand-50 text-brand-700' : 'bg-ink-100 text-ink-600'}`}><span className="pill-dot" />{s.is_active ? 'Open' : 'Closed'}</span>}>
+      right={<span className={`pill ${s.is_active ? 'bg-brand-50 text-brand-700' : 'bg-ink-100 text-ink-600'}`}>{s.is_active ? 'Open' : 'Closed'}</span>}>
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); run(() => send(`/services/${s.id}`, 'PATCH', f), `${f.name} saved`); }}>
         <label className={labelCls}>Name<input className={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
         <label className={labelCls}>Stop taking numbers at<input type="time" className={input} value={f.cutoffTime} onChange={(e) => setF({ ...f, cutoffTime: e.target.value })} /></label>
@@ -327,7 +328,7 @@ function ServiceCard({ s, run }) {
             <li key={t.id}>
               <button title={t.isActive ? 'Click to hide' : 'Click to show again'}
                 onClick={() => run(() => send(`/transaction-types/${t.id}`, 'PATCH', { isActive: !t.isActive }), `${t.name} ${t.isActive ? 'hidden' : 'shown'}`)}
-                className={`cursor-pointer rounded-full border-[1.5px] px-3 py-1 text-[13px] font-semibold ${t.isActive ? 'border-brand-700 text-brand-700 hover:bg-brand-50' : 'border-ink-200 text-ink-400 line-through'}`}>
+                className={`cursor-pointer rounded-full border-[1.5px] px-3 py-1 text-[13px] font-semibold pointer-coarse:py-2 ${t.isActive ? 'border-brand-700 text-brand-700 hover:bg-brand-50' : 'border-ink-200 text-ink-400 line-through'}`}>
                 {t.name}
               </button>
             </li>
@@ -377,7 +378,7 @@ function Staff() {
                     <td className={`${td} whitespace-nowrap`}>{u.service_name ?? '—'}</td>
                     <td className={td}>{u.window_no ?? '—'}</td>
                     <td className={`${td} text-[13px]`}>{u.departments?.length ? u.departments.map((d) => d.split(' - ')[0]).join(', ') : '—'}</td>
-                    <td className={td}><span className={`pill ${st[1]}`}><span className="pill-dot" />{st[0]}</span></td>
+                    <td className={td}><span className={`pill ${st[1]}`}>{st[0]}</span></td>
                     <td className={`${td} text-right`}><button onClick={() => setEditing(u)} className="btn btn-ghost btn-md">Edit</button></td>
                   </tr>
                 );
@@ -437,7 +438,7 @@ function UserForm({ user, services, departments, onCancel, run }) {
               {departments.map((d) => {
                 const on = f.departments.includes(d);
                 return (
-                  <label key={d} title={d} className={`flex cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-1.5 text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-700 ${on ? 'border-brand-800 bg-brand-800 text-white' : 'border-ink-200 bg-white hover:border-ink-300'}`}>
+                  <label key={d} title={d} className={`flex cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-1.5 text-sm font-semibold has-focus-visible:ring-2 has-focus-visible:ring-brand-700 ${on ? 'border-brand-800 bg-brand-800 text-white' : 'border-ink-200 bg-white hover:border-ink-300'}`}>
                     <input type="checkbox" className="sr-only" checked={on} onChange={() => toggleDept(d)} />
                     {on && <Icon name="check" size={16} className="text-gold-400" strokeWidth={2.5} />}{d.split(' - ')[0]}
                   </label>
@@ -496,7 +497,7 @@ function Settings() {
               </span>
             </label>
             <label className={`${labelCls} sm:col-span-2`}>Departments, one per line
-              <textarea rows={7} className="input mt-1.5 h-auto py-2.5 text-[15px] leading-6" value={f.departmentsText} onChange={(e) => setF({ ...f, departmentsText: e.target.value })} />
+              <textarea rows={7} className="input mt-1.5 h-auto py-2.5 text-[15px] leading-6 pointer-coarse:text-base" value={f.departmentsText} onChange={(e) => setF({ ...f, departmentsText: e.target.value })} />
               <span className="hint block font-normal">Asked when taking an Assessment number. Use "CODE - Full name", for example "SITE - School of Information Technology and Engineering".</span>
             </label>
             <button className="btn btn-primary btn-md sm:justify-self-start">Save settings</button>

@@ -84,7 +84,7 @@ export default function StaffDashboard() {
   return (
     <div className="min-h-dvh">
       <StaffBar title={serviceName ?? 'BAO Staff'}
-        subtitle={[session.user.windowNo && `Window ${session.user.windowNo}`, isAdmin && 'Administrator'].filter(Boolean).join(' · ') || null}>
+        subtitle={[session.user.windowNo && `Window ${session.user.windowNo}`, isAdmin && 'Administrator'].filter(Boolean).join(', ') || null}>
         {isAdmin && (
           <select aria-label="Service to manage" value={serviceId ?? ''} onChange={(e) => setServiceId(Number(e.target.value) || null)}
             className="mr-1 h-10 max-w-44 rounded-[10px] border border-white/25 bg-brand-900 px-3 text-sm text-white focus:border-gold-400 focus:outline-none">
@@ -101,7 +101,7 @@ export default function StaffDashboard() {
         <NavItem onClick={logout} icon="log-out" label="Log out" />
       </StaffBar>
 
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-5 sm:py-7 lg:px-8">
+      <main className="safe-x mx-auto max-w-7xl space-y-5 py-6 sm:py-7">
         {!q && !error && <p className="py-16 text-center text-ink-600">Loading queue…</p>}
         {isAdmin && !serviceId && (
           <p className="notice notice-warn text-sm"><Icon name="layers" size={18} /><span>Choose a service at the top to manage its queue.</span></p>
@@ -149,7 +149,7 @@ export default function StaffDashboard() {
                 <div className="card p-5 shadow-card sm:p-7">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="over text-ink-600">Now serving</p>
-                    <span className="pill bg-brand-50 text-brand-700"><span className="pill-dot" />Called {mmss(calledFor)} ago</span>
+                    <span className="pill bg-brand-50 text-brand-700"><Icon name="clock" size={14} />Called {mmss(calledFor)} ago</span>
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3">
                     <p className="font-display text-[60px] leading-none font-extrabold tracking-tight text-brand-700 sm:text-[88px]">{cur.number}</p>
@@ -165,8 +165,8 @@ export default function StaffDashboard() {
                     </div>
                   </div>
                   <div className="mt-6 rounded-[14px] border border-ink-200 bg-ink-50 px-4 py-3.5">
-                    <div className="flex flex-wrap justify-between gap-2 text-[13px] leading-[18px]">
-                      <span><b className="font-semibold">Grace period</b> · {graceOver ? 'over. You may skip this client.' : `the client has ${graceMinutes} minutes to arrive`}</span>
+                    <div className="flex flex-wrap justify-between gap-2 text-[13px] leading-4.5">
+                      <span>{graceOver ? <><b className="font-semibold">Grace period is over.</b> You may skip this client.</> : <><b className="font-semibold">Grace period:</b> the client has {graceMinutes} minutes to arrive</>}</span>
                       <span className={graceOver ? 'font-semibold text-danger-600' : 'text-ink-600'}>{graceOver ? 'Over' : `${mmss(graceMinutes * 60 - calledFor)} left`}</span>
                     </div>
                     <div className="mt-2.5 h-2 overflow-hidden rounded bg-ink-200">
@@ -175,7 +175,7 @@ export default function StaffDashboard() {
                     </div>
                   </div>
                   <div className="mt-6 grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
-                    <button disabled={busy} onClick={() => act(() => patch(cur.id, 'serve'), `${cur.number} served`)} className="btn btn-primary col-span-3 sm:min-w-[160px] sm:flex-1">
+                    <button disabled={busy} onClick={() => act(() => patch(cur.id, 'serve'), `${cur.number} served`)} className="btn btn-primary col-span-3 sm:min-w-40 sm:flex-1">
                       <Icon name="check" />Serve
                     </button>
                     <button disabled={busy} onClick={() => act(() => patch(cur.id, 'recall'), `${cur.number} called again`)} className="btn btn-secondary px-3 sm:px-6">
@@ -200,7 +200,7 @@ export default function StaffDashboard() {
                     {nextForMe ? 'Call the next number when you are ready.' : q.waiting.length ? 'No one is waiting for your departments.' : 'No one is waiting right now.'}
                   </p>
                   <button disabled={busy || !nextForMe} onClick={() => act(() => post('/call-next'))} className="btn btn-primary mt-6 h-16 w-full px-10 text-xl sm:w-auto">
-                    <Icon name="volume" size={22} />Call next{nextForMe && ` · ${nextForMe.number}`}
+                    <Icon name="volume" size={22} />Call next{nextForMe && <span className="ml-1 rounded-lg bg-white/15 px-2.5 py-0.5 font-display text-lg">{nextForMe.number}</span>}
                   </button>
                   {status !== 'open' && <p className="hint">Calling the next number opens your window again.</p>}
                 </div>
@@ -227,7 +227,10 @@ export default function StaffDashboard() {
                         <b className="font-display font-bold text-brand-700">{t.number}</b>
                         <span className="min-w-0 flex-1 basis-40">
                           <span className="block truncate">{t.clientName}{t.isPriority && <> <PriorityBadge small /></>}</span>
-                          <span className="block text-[13px] text-ink-600">{[t.transactionType, t.calledAt && `skipped ${time(t.calledAt)}`].filter(Boolean).join(' · ')}</span>
+                          <span className="mt-0.5 flex flex-wrap gap-x-3.5 gap-y-0.5 text-[13px] text-ink-600">
+                            {t.transactionType && <span>{t.transactionType}</span>}
+                            {t.calledAt && <span className="flex items-center gap-1"><Icon name="clock" size={13} />Skipped {time(t.calledAt)}</span>}
+                          </span>
                         </span>
                         <button disabled={busy} onClick={() => act(() => patch(t.id, 'requeue'), `${t.number} is back in line`)} className="btn btn-secondary btn-md">Put back in line</button>
                       </li>
@@ -260,18 +263,20 @@ export default function StaffDashboard() {
                     const mine = forMe(t);
                     return (
                       <li key={t.id} className={`flex items-start gap-3.5 border-b border-ink-200 py-3 pr-5 last:border-b-0 ${next ? 'border-l-4 border-l-gold-400 bg-gold-100 pl-4' : 'pl-5'}`}>
-                        <span className="w-[18px] pt-0.5 text-right text-[13px] text-ink-400">{i + 1}</span>
-                        <span className={`w-[58px] shrink-0 font-display font-bold ${mine ? 'text-brand-700' : 'text-ink-400'}`}>{t.number}</span>
+                        <span className="w-4.5 pt-0.5 text-right text-[13px] text-ink-400">{i + 1}</span>
+                        <span className={`w-14.5 shrink-0 font-display font-bold ${mine ? 'text-brand-700' : 'text-ink-400'}`}>{t.number}</span>
                         <span className={`min-w-0 flex-1 ${mine ? '' : 'text-ink-400'}`}>
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="truncate font-medium">{t.clientName}</b>{t.isPriority && <PriorityBadge small />}</span>
-                          <span className="block truncate text-[13px] text-ink-600">
-                            {[deptCode(t.department), t.transactionType, t.transferred && 'transferred'].filter(Boolean).join(' · ') || CLIENT_LABEL[t.clientType]}
-                            {!mine && ' · other window'}
+                          <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-ink-600">
+                            {t.department && <span className="rounded-md bg-ink-100 px-1.5 text-[12px] leading-5 font-semibold text-ink-900">{deptCode(t.department)}</span>}
+                            <span>{t.transactionType || CLIENT_LABEL[t.clientType]}</span>
+                            {t.transferred && <span className="rounded-md bg-brand-50 px-1.5 text-[12px] leading-5 font-semibold text-brand-700">Transferred</span>}
+                            {!mine && <span className="rounded-md border border-ink-200 px-1.5 text-[12px] leading-5 text-ink-600">Other window</span>}
                           </span>
                           {canPrioritize(t) && (
                             <button disabled={busy} onClick={() => act(() => patch(t.id, 'priority', { value: !t.isPriority }),
                               t.isPriority ? `${t.number} moved to the regular line` : `${t.number} moved to the priority lane`)}
-                              className="mt-1 cursor-pointer text-[13px] font-semibold text-brand-700 underline underline-offset-2 disabled:opacity-50">
+                              className="-mb-1.5 cursor-pointer py-2 text-[13px] font-semibold text-brand-700 underline underline-offset-2 disabled:opacity-50">
                               {t.isPriority ? 'Move to regular line' : 'Make priority'}
                             </button>
                           )}

@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { staffSession } from '../api.js';
 import { BrandFooter, BrandHeader } from '../components/Brand.jsx';
+import Icon from '../components/Icon.jsx';
 
 const SECTIONS = [
   { id: 'payers', label: 'Students, parents & payers' },
@@ -8,24 +9,40 @@ const SECTIONS = [
   { id: 'admin', label: 'Administrator' },
 ];
 
+const SUBTITLE = {
+  payers: 'How to take a number and wait anywhere',
+  staff: 'Guide for BAO staff at the counter',
+  admin: 'Guide for the BAO administrator',
+};
+const BACK = { payers: ['/', 'Back to Take a number'], staff: ['/staff', 'Back to the queue'], admin: ['/admin', 'Back to Admin'] };
+
 export default function Help() {
   const { hash } = useLocation();
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
-  }, [hash]);
+
+  // One guide per page: the payer pages link to /help#payers, the staff dashboard to /help#staff,
+  // the admin page to /help#admin. Staff and admin guides need the matching sign-in; without a link,
+  // signed-in staff and admins get their own guide. (This only tidies the page; it is not a security control.)
+  const role = staffSession()?.user.role;
+  const can = { payers: true, staff: role === 'staff' || role === 'admin', admin: role === 'admin' };
+  const wanted = hash.slice(1) || (role === 'admin' ? 'admin' : role === 'staff' ? 'staff' : 'payers');
+  const askedForHidden = (wanted === 'staff' || wanted === 'admin') && !can[wanted];
+  const show = askedForHidden || !SECTIONS.some((s) => s.id === wanted) ? 'payers' : wanted;
+  const [backTo, backLabel] = BACK[show];
 
   return (
     <>
-      <BrandHeader title="How to use BAO Queue" subtitle="Guide for payers, staff and administrators" wide />
+      <BrandHeader title="How to use BAO Queue" subtitle={SUBTITLE[show]} wide />
       <main className="mx-auto max-w-3xl space-y-8 p-5 pb-16">
-        <nav className="flex flex-wrap gap-2">
-          {SECTIONS.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="rounded-full border-[1.5px] border-ink-200 bg-white px-4 py-2 text-sm font-semibold text-ink-900 hover:border-brand-700 hover:text-brand-700">
-              {s.label}
-            </a>
-          ))}
-        </nav>
+        {askedForHidden && (
+          <p className="notice notice-info flex-wrap items-center justify-between text-sm">
+            <span className="flex items-start gap-2.5"><Icon name="lock" size={18} />
+              <span>The {wanted === 'admin' ? 'administrator' : 'staff'} guide is shown after you sign in{wanted === 'admin' ? ' as an administrator' : ''}.</span>
+            </span>
+            <Link to="/staff/login" className="btn btn-secondary btn-md">Staff sign in</Link>
+          </p>
+        )}
 
+        {show === 'payers' && (
         <Section id="payers" title="For students, parents and other payers" intro="Take a number from your phone, then go to class or do other things while you wait. No need to stand in line.">
           <Steps items={[
             ['Scan the QR code', 'Scan the QR code posted at the BAO entrance or on campus. It opens the BAO Queue page in your phone\'s browser. No app download needed.'],
@@ -69,43 +86,47 @@ export default function Help() {
             ['I am a senior citizen, PWD or pregnant.', 'If the BAO has turned on the priority lane, tick "Priority lane" near the end of the form when taking your number and show your senior citizen or PWD ID at the window. Without an ID, staff may move you to the regular line.'],
           ]} />
         </Section>
+        )}
 
+        {show === 'staff' && (
         <Section id="staff" title="For BAO staff" intro="Each staff account belongs to one service and one window. You only see and call clients for your own service.">
           <Steps items={[
             ['Log in', 'Open /staff/login on the counter computer and log in with the username and password the administrator gave you.'],
             ['Call the next client', 'Press "Call next". The next number in line moves to your window, the TV shows and announces it, and the client\'s phone alerts them. Everyone\'s position updates instantly.'],
-            ['Serve', 'When you finish the transaction, press "Serve". Then call the next client.'],
-            ['Recall', 'If the client hasn\'t arrived yet, press "Recall" to call the same number again.'],
-            ['Skip', 'If the client still isn\'t there after the grace period (10 minutes unless the administrator changed it; the timer turns red), press "Skip". Skipping earlier asks you to confirm.'],
-            ['Put back in line', 'If a skipped client arrives later, find them under "Skipped today" and press "Put back in line". They go back 3 places behind, not to the end.'],
-            ['Transfer', 'Assessment staff: after assessing a student who still has to pay, press "Transfer to Cashiering". The student keeps their original place in the Cashiering line.'],
+            ['Serve', 'When you finish the transaction, press "Serve" (or the S key on the counter computer). Then call the next client.'],
+            ['Recall', 'If the client hasn\'t arrived yet, press "Recall" (or R) to call the same number again.'],
+            ['Skip', 'If the client still isn\'t there after the grace period (10 minutes unless the administrator changed it; the ring next to the client turns red and says Over), press "Skip" (or K). Skipping earlier asks you to confirm.'],
+            ['Put back in line', 'If a skipped client arrives later, open "Skipped today" (the Skipped tab on a phone or tablet) and press "Put back in line". They go back 3 places behind, not to the end.'],
+            ['Transfer', 'Assessment staff: after assessing a student who still has to pay, press "Transfer" ("Move" on a phone) and choose Cashiering. The student keeps their original place in the Cashiering line.'],
             ['Walk-in', 'For clients without a phone, press "Walk-in", enter their name (and ID if they have one) and tell them their number. Assessment walk-ins also need a department.'],
-            ['Priority lane', 'When the administrator has turned it on, priority clients (senior, PWD, pregnant) show a gold PRIORITY tag and are called first. Check their ID; if they have none, press "Move to regular line". You can also press "Make priority" for someone waiting.'],
-            ['Going on break', 'Use the "Your window" switch at the top of the page (Open / On break / Closed). The TV shows "Window N on break" and clients\' wait estimates stop counting your window. Pressing "Call next" or "Back to work" opens your window again. Finish your current client first.'],
+            ['Priority lane', 'When the administrator has turned it on, priority clients (senior, PWD, pregnant) show a gold PRIORITY tag and are called first. Check their ID; if they have none, point at their row in the waiting list and press "Regular line". You can also press "Make priority" for someone waiting. On a phone or tablet these buttons are always shown.'],
+            ['Going on break', 'Use the "Your window" buttons in the white bar under the green top bar (Open, On break, Closed). The TV shows "Window N on break" and clients\' wait estimates stop counting your window. Pressing "Call next" or "Back to work" opens your window again. Finish your current client first.'],
             ['Assessment departments', 'If the administrator assigned departments to your window, "Call next" calls only clients of those departments (and clients with no department). Others are greyed out in your waiting list.'],
-            ['Change your password', 'Press "Password" in the green top bar, enter your current password and the new one twice (8 or more characters).'],
-            ['Log out', 'Press "Log out" at the end of your shift, especially on shared computers.'],
+            ['Change your password', 'Press your name at the top right, choose "Change password", enter your current password and the new one twice (8 or more characters).'],
+            ['Log out', 'Press your name at the top right and choose "Log out" at the end of your shift, especially on shared computers.'],
           ]} />
           <Callout title="Good practice">
             Finish (Serve, Skip or Transfer) the current client before calling the next one; the system won't let you call two at once.
             Never read client names aloud; call the number only.
           </Callout>
           <Callout title="The TV display">
-            Open <b>/display</b> on the BAO TV (the "TV" link at the top of your dashboard), press F11 for full screen and click the
+            Open <b>/display</b> on the BAO TV (the "TV display" link at the top of your dashboard), press F11 for full screen and click the
             screen once to turn on the sound. It shows each counter's number, the next 3 numbers, and announces each call.
           </Callout>
         </Section>
+        )}
 
+        {show === 'admin' && (
         <Section id="admin" title="For the administrator" intro="The administrator sets up staff accounts and can run any counter.">
           <Steps items={[
             ['Log in', 'Use the admin account at /staff/login.'],
             ['Pick a service', 'Use the service dropdown at the top of the dashboard to manage the queue of Assessment, Cashiering, Check Releasing or Payroll.'],
             ['Help at any counter', 'Everything a staff member can do (call, serve, skip, transfer, walk-in) works for the admin on the chosen service.'],
-            ['Open the Admin screen', 'Press "Admin" at the top of the dashboard. It has four tabs: Reports, Services, Staff accounts and Office settings.'],
-            ['Reports', 'Pick a day or a date range to see tickets, served, no-shows, average waiting and service time per service, the busiest hours, each staff member\'s count, Assessment by department, and client satisfaction ratings and comments. Download as CSV or print.'],
+            ['Open the Admin screen', 'Press "Admin" at the top of the dashboard. The menu on the left (tabs on a phone) has Reports, Services, Staff accounts and Office settings, plus links to the TV display, the QR poster and this guide.'],
+            ['Reports', 'Pick a day or a date range to see tickets, served, no-shows, average waiting and service time per service, the busiest hours, each staff member\'s count, Assessment by department, and client satisfaction ratings and comments. Use "Export CSV" or "Print" in the bar above the report.'],
             ['Services', 'Change each service\'s name, description, cutoff time and usual minutes per client; close a service for the day; choose whether clients can take numbers by QR; add or hide transactions.'],
-            ['Staff accounts', 'Create accounts, set each person\'s service and window, reset passwords, and disable accounts of staff who leave. For Assessment staff, tick the departments their window serves (none ticked = all departments).'],
-            ['Office settings', 'Set the grace period, when the "your turn is near" alert is sent, how long client details are kept, the notice shown on the TV, the list of departments, and whether the priority lane (senior, PWD, pregnant) is on. It is off by default.'],
+            ['Staff accounts', 'Press "New account", or "Edit" next to a person; the form opens on the right. Set their counter and window, reset their password, or turn off "Account active" for staff who leave. For Assessment staff, pick the departments their window serves (none picked means all departments).'],
+            ['Office settings', 'Set the grace period, when the "your turn is near" alert is sent, how long client details are kept, the notice shown on the TV, the list of departments, and whether the priority lane (senior, PWD, pregnant) is on. It is off by default. Use the minus and plus buttons for numbers, the × on a department to remove it, and "Save settings" in the bar that appears at the bottom.'],
             ['Reset each day', 'Nothing to do: numbers start again at 001 every day automatically.'],
           ]} />
           <Callout title="Privacy (RA 10173)" tone="gold">
@@ -113,8 +134,9 @@ export default function Help() {
             Change all test passwords before the system goes live.
           </Callout>
         </Section>
+        )}
 
-        <p className="text-center text-sm"><Link to="/" className="text-brand-800 underline">Back to Take a number</Link></p>
+        <p className="text-center text-sm"><Link to={backTo} className="font-semibold text-brand-700 underline underline-offset-3">{backLabel}</Link></p>
       </main>
       <BrandFooter />
     </>

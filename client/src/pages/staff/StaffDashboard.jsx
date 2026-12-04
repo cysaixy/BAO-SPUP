@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { api, setStaffSession, staffSession } from '../../api.js';
 import { LiveBadge, MenuItem, MenuSeparator, NavItem, StaffBar, UserMenu } from '../../components/Brand.jsx';
@@ -119,6 +119,7 @@ export default function StaffDashboard() {
   return (
     <div className="min-h-dvh">
       <StaffBar title={serviceName ?? 'BAO Staff'}
+        navClassName={isAdmin ? 'max-lg:order-last max-lg:w-full' : ''}
         subtitle={[session.user.windowNo && `Window ${session.user.windowNo}`, isAdmin && 'Administrator'].filter(Boolean).join(', ') || null}
         right={(
           <>
@@ -132,11 +133,7 @@ export default function StaffDashboard() {
           </>
         )}>
         {isAdmin && (
-          <select aria-label="Service to manage" value={serviceId ?? ''} onChange={(e) => setServiceId(Number(e.target.value) || null)}
-            className="mr-1 h-10 max-w-44 rounded-[10px] border border-white/25 bg-brand-900 px-3 text-sm text-white focus:border-gold-400 focus:outline-none">
-            <option value="">Choose service…</option>
-            {q?.services?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+          <ServicePicker services={q?.services ?? []} value={serviceId} onChange={setServiceId} />
         )}
         <NavItem to="/staff" icon="layers" active className="max-sm:hidden">Queue</NavItem>
         {isAdmin && <NavItem to="/admin" icon="chart">Admin</NavItem>}
@@ -343,6 +340,60 @@ export default function StaffDashboard() {
       )}
 
       {showPassword && <ChangePassword onClose={(msg) => { setShowPassword(false); if (msg) setNotice(msg); }} />}
+    </div>
+  );
+}
+
+/** Admin's service picker in the green bar: letter badge and name, opening a list of the services. */
+function ServicePicker({ services, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const current = services.find((s) => s.id === value);
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') { setOpen(false); ref.current?.querySelector('button')?.focus(); } };
+    document.addEventListener('mousedown', outside);
+    document.addEventListener('keydown', esc);
+    // Start on the chosen counter so arrow keys work right away
+    (ref.current?.querySelector('[aria-selected="true"]') ?? ref.current?.querySelector('[role="option"]'))?.focus();
+    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const move = (e) => { // Up and down arrows move between counters
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = [...ref.current.querySelectorAll('[role="option"]')];
+    const i = items.indexOf(document.activeElement);
+    items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+  };
+  const pick = (id) => { onChange(id); setOpen(false); };
+  return (
+    <div className="relative mr-1 max-sm:min-w-0 max-sm:flex-1" ref={ref}>
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={`Service to manage: ${current?.name ?? 'none chosen'}`} onClick={() => setOpen((v) => !v)}
+        className={`flex h-10 max-w-56 cursor-pointer items-center gap-2 rounded-[10px] max-sm:w-full max-sm:max-w-none py-1 pr-2.5 pl-1.5 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:outline-none ${current ? 'bg-white/12 hover:bg-white/18' : 'bg-gold-400/15 ring-[1.5px] ring-gold-400 hover:bg-gold-400/25'}`}>
+        {current
+          ? <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-gold-400 font-display text-[13px] font-extrabold text-brand-900">{current.prefix}</span>
+          : <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-gold-400 text-brand-900"><Icon name="layers" size={16} /></span>}
+        <span className="min-w-0 flex-1 truncate text-left">{current?.name ?? 'Choose service'}</span>
+        <Icon name="chevron-down" size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div role="listbox" aria-label="Services" onKeyDown={move}
+          className="absolute left-0 z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-ink-200 bg-white p-1.5 text-ink-900 shadow-raised">
+          <p className="over px-3 pt-2 pb-1.5 text-[11px] text-ink-600">Manage the queue of</p>
+          {services.map((s) => {
+            const on = s.id === value;
+            return (
+              <button key={s.id} type="button" role="option" aria-selected={on} onClick={() => pick(s.id)}
+                className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left focus-visible:outline-none ${on ? 'bg-brand-50' : 'hover:bg-ink-50 focus-visible:bg-ink-50'} focus-visible:ring-2 focus-visible:ring-brand-700`}>
+                <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg font-display text-base font-extrabold ${on ? 'bg-brand-800 text-gold-400' : 'bg-ink-100 text-brand-700'}`}>{s.prefix}</span>
+                <span className={`min-w-0 flex-1 text-[15px] leading-5 font-semibold ${on ? 'text-brand-800' : ''}`}>{s.name}</span>
+                {on && <Icon name="check" size={18} strokeWidth={2.5} className="text-brand-700" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

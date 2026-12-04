@@ -148,14 +148,17 @@ export default function TakeNumber() {
           {service?.transaction_types.length > 0 && (
             <fieldset>
               <legend className="section-title">What do you need?</legend>
-              <div className="flex flex-wrap gap-2">
+              <p className="-mt-1.5 mb-3 text-[13px] text-ink-600">Choose one for {service.name}.</p>
+              <div className="grid grid-cols-2 gap-2.5">
                 {service.transaction_types.map((t) => {
                   const on = String(t.id) === form.transactionTypeId;
                   return (
-                    <label key={t.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-2 text-sm font-semibold has-focus-visible:ring-2 has-focus-visible:ring-brand-700 ${on ? 'border-brand-800 bg-brand-800 text-white' : 'border-ink-200 bg-white text-ink-900 hover:border-ink-300'}`}>
+                    <label key={t.id} className={`relative flex min-h-16 cursor-pointer items-center gap-2.5 rounded-2xl border-2 py-3 pr-3 pl-3.5 transition-colors has-focus-visible:ring-4 has-focus-visible:ring-brand-700/20 ${on ? 'border-brand-700 bg-brand-50' : 'border-ink-200 bg-white hover:border-ink-300'}`}>
                       <input type="radio" name="transactionTypeId" value={t.id} required checked={on} onChange={set('transactionTypeId')} className="sr-only" />
-                      {on && <Icon name="check" size={16} className="text-gold-400" strokeWidth={2.5} />}
-                      {t.name}
+                      <span className={`min-w-0 flex-1 text-[15px] leading-5 font-semibold ${on ? 'text-brand-800' : 'text-ink-900'}`}>{t.name}</span>
+                      <span className={`flex size-5.5 shrink-0 items-center justify-center rounded-full ${on ? 'bg-brand-700 text-white' : 'border-2 border-ink-300'}`}>
+                        {on && <Icon name="check" size={14} strokeWidth={3} />}
+                      </span>
                     </label>
                   );
                 })}

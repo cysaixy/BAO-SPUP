@@ -64,7 +64,7 @@ export function BrandHeader({ title = 'BAO Queue', subtitle, wide = false }) {
 }
 
 /** Top bar for staff and admin screens: seal, current screen, navigation in the middle, status and user menu on the right. */
-export function StaffBar({ title, subtitle, children, right }) {
+export function StaffBar({ title, subtitle, children, right, navClassName = '' }) {
   return (
     <header className="safe-top border-b-[3px] border-gold-400 bg-brand-800">
       <div className="safe-x mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
@@ -77,7 +77,7 @@ export function StaffBar({ title, subtitle, children, right }) {
             {subtitle && <p className="truncate text-[13px] leading-4 text-white/70">{subtitle}</p>}
           </div>
         </div>
-        <nav className="flex flex-wrap items-center gap-1 lg:mx-auto">{children}</nav>
+        <nav className={`flex flex-wrap items-center gap-1 lg:mx-auto ${navClassName}`}>{children}</nav>
         {right && <div className="flex items-center gap-2">{right}</div>}
       </div>
     </header>

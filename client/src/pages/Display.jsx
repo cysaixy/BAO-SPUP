@@ -35,7 +35,7 @@ export default function Display() {
   const n = Math.max(services.length, 1);
   const numberSize = `clamp(56px, ${Math.min(26 / n, 12)}vw, 168px)`;
   return (
-    <div className="flex min-h-dvh flex-col bg-ink-50 lg:h-dvh lg:overflow-hidden" onClick={() => setSoundOn(true)}>
+    <div className="flex min-h-dvh flex-col bg-ink-50 fit:h-dvh fit:overflow-hidden" onClick={() => setSoundOn(true)}>
       <header className="safe-top flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b-8 border-gold-400 bg-brand-800 px-4 py-3 lg:px-[3vw] lg:py-[1.6vh]">
         <div className="flex min-w-0 items-center gap-3 lg:gap-[1.2vw]">
           {/* Seal: 48 px on phones, 64 px on tablets, 96 px on the TV */}
@@ -52,13 +52,13 @@ export default function Display() {
       </header>
 
       {/* One column on phones, two on tablets, one per counter on the TV */}
-      <main className="grid min-h-0 flex-1 grid-cols-1 gap-4 px-4 py-4 sm:grid-cols-2 sm:px-[2.5vw] sm:py-[3vh] lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))] lg:gap-[1.5vw]" style={{ '--cols': n }}>
+      <main className="grid min-h-0 flex-1 grid-cols-1 gap-4 px-4 py-4 sm:grid-cols-2 sm:px-[2.5vw] sm:py-[3vh] fit:auto-rows-fr fit:py-[2vh] lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))] lg:gap-[1.5vw]" style={{ '--cols': n }}>
         {!data && <p className="self-center text-center text-2xl text-ink-600">Loading…</p>}
         {services.map((s) => {
           const [first, ...more] = s.atWindows;
           return (
             <section key={s.serviceId} className="flex min-h-0 flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_1px_2px_rgb(23_35_27/0.06),0_8px_24px_rgb(23_35_27/0.08)]">
-              <h2 className="flex shrink-0 items-center gap-4 border-b border-ink-200 px-5 py-4 sm:min-h-[12vh] sm:px-7 sm:py-[2.2vh]">
+              <h2 className="flex shrink-0 items-center gap-4 border-b border-ink-200 px-5 py-4 sm:px-7 sm:py-[1.8vh] lg:min-h-[12vh] lg:py-[2.2vh]">
                 <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand-800 font-display text-[28px] font-extrabold text-gold-400">{s.prefix}</span>
                 <span className="min-w-0 font-display text-[clamp(18px,1.4vw,30px)] leading-tight font-extrabold tracking-wide text-brand-800 uppercase">{s.service}</span>
               </h2>
@@ -87,12 +87,12 @@ export default function Display() {
                   </p>
                 )}
               </div>
-              <div className="border-t border-ink-200 bg-ink-50 px-5 pt-4 pb-5 sm:px-7 sm:pt-[2vh] sm:pb-[2.4vh]">
+              <div className="shrink-0 border-t border-ink-200 bg-ink-50 px-5 pt-4 pb-5 sm:px-7 sm:pt-[1.6vh] sm:pb-[2vh] lg:pt-[2vh] lg:pb-[2.4vh]">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="over text-[clamp(12px,0.85vw,16px)] text-ink-600">Next</p>
                   <p className="text-[clamp(14px,0.95vw,18px)] text-ink-600">{s.waiting} waiting</p>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2.5">
+                <div className="mt-3 flex flex-wrap gap-2.5 fit:max-lg:mt-2 fit:max-lg:gap-2">
                   {s.next.length ? s.next.map((num) => (
                     <span key={num} className="rounded-xl border-[1.5px] border-ink-200 bg-white px-3 py-1.5 font-display text-[clamp(18px,1.35vw,28px)] font-bold whitespace-nowrap text-brand-800">{num}</span>
                   )) : <span className="text-[clamp(14px,1vw,20px)] text-ink-400">No one waiting</span>}

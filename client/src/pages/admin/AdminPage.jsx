@@ -206,12 +206,13 @@ function Reports() {
       <Msg error={error} />
       {r && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
-            <Kpi icon="layers" label="Tickets" value={totals.total} />
-            <Kpi icon="check" label={`Served (${pct(totals.served, totals.total)})`} value={totals.served} />
-            <Kpi icon="skip" tone="warn" label="No-shows" value={totals.skipped} />
-            <Kpi icon="clock" tone="warn" label="No-show rate" value={pct(totals.skipped, totals.total)} />
-            <Kpi icon="star" tone="gold" label="Satisfaction" value={avgRating ?? '—'} className="col-span-2 sm:col-span-1" />
+          {/* Phones: 2 + 2 + 1 wide. Tablets: 3 then 2 wide. Large screens: 5 in a row. */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-4 xl:grid-cols-5">
+            <Kpi icon="layers" label="Tickets" value={totals.total} className="sm:col-span-2 xl:col-span-1" />
+            <Kpi icon="check" label={`Served (${pct(totals.served, totals.total)})`} value={totals.served} className="sm:col-span-2 xl:col-span-1" />
+            <Kpi icon="skip" tone="warn" label="No-shows" value={totals.skipped} className="sm:col-span-2 xl:col-span-1" />
+            <Kpi icon="clock" tone="warn" label="No-show rate" value={pct(totals.skipped, totals.total)} className="sm:col-span-3 xl:col-span-1" />
+            <Kpi icon="star" tone="gold" label="Satisfaction" value={avgRating ?? '—'} className="col-span-2 sm:col-span-3 xl:col-span-1" />
           </div>
 
           <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">

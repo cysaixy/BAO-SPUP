@@ -70,8 +70,8 @@ export function StaffBar({ title, subtitle, children, right }) {
       <div className="safe-x mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4 lg:flex-none">
           <Link to="/" className="shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:outline-none" aria-label="BAO Queue home"><Logo size={38} /></Link>
-          <span className="hidden font-display text-[15px] font-extrabold tracking-wide text-white md:inline">BAO Queue</span>
-          <span className="hidden h-8 w-px bg-white/20 md:block" />
+          <span className="hidden font-display text-[15px] font-extrabold tracking-wide text-white lg:inline">BAO Queue</span>
+          <span className="hidden h-8 w-px bg-white/20 lg:block" />
           <div className="min-w-0">
             <p className="truncate font-display text-[15px] leading-5 font-bold text-white sm:text-[17px]">{title}</p>
             {subtitle && <p className="truncate text-[13px] leading-4 text-white/70">{subtitle}</p>}

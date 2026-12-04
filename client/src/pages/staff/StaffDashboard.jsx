@@ -104,7 +104,7 @@ export default function StaffDashboard() {
   if (!session) return <Navigate to="/staff/login" replace />;
 
   const actionButtons = (mobile) => {
-    const size = mobile ? 'h-14 flex-col gap-0.5 px-1 text-[13px]' : 'px-2.5 text-sm';
+    const size = mobile ? 'h-14 flex-col gap-0.5 px-1 text-[13px] short:h-11 short:flex-row short:gap-1.5' : 'px-2.5 text-sm';
     const k = (key) => !mobile && <kbd className="rounded-md border border-current/25 px-1.5 text-[11px] leading-4 font-semibold opacity-70 pointer-coarse:hidden">{key}</kbd>;
     return (
       <>
@@ -148,7 +148,7 @@ export default function StaffDashboard() {
         <div className="border-b border-ink-200 bg-white">
           <div className="safe-x mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2.5 py-2.5">
             <div className="flex w-full items-center gap-3 sm:w-auto">
-              <span className="over hidden text-ink-600 sm:inline">Your window</span>
+              <span className="over hidden text-ink-600 lg:inline">Your window</span>
               <div role="radiogroup" aria-label="Window status" className="flex flex-1 gap-1 rounded-xl bg-ink-100 p-1 sm:flex-none">
                 {STATUS.map(([v, label, icon]) => (
                   <button key={v} type="button" role="radio" aria-checked={status === v} disabled={busy}
@@ -161,7 +161,7 @@ export default function StaffDashboard() {
             </div>
             <div className="grid w-full grid-cols-4 gap-2 sm:flex sm:w-auto" aria-label="Today">
               {[['users', q.waiting.length, 'waiting'], ['check', q.counts.served ?? 0, 'served'], ['skip', q.counts.skipped ?? 0, 'skipped'], ['transfer', q.counts.transferred ?? 0, 'moved']].map(([icon, n, label]) => (
-                <span key={label} className="flex flex-col items-center rounded-[10px] border border-ink-200 px-1 py-1 text-xs text-ink-600 sm:flex-row sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-sm">
+                <span key={label} className="flex flex-col items-center rounded-[10px] border border-ink-200 px-1 py-1 text-xs text-ink-600 sm:flex-row sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-sm">
                   <Icon name={icon} size={16} className="max-sm:hidden" /><b className="font-display text-base font-extrabold text-ink-900">{n}</b>{label}
                 </span>
               ))}
@@ -170,7 +170,7 @@ export default function StaffDashboard() {
         </div>
       )}
 
-      <main className={`safe-x mx-auto max-w-7xl space-y-5 py-5 sm:py-6 ${cur ? 'pb-32 lg:pb-7' : ''}`}>
+      <main className={`safe-x mx-auto max-w-7xl space-y-5 py-5 sm:py-6 ${cur ? 'pb-32 short:pb-24 lg:pb-7' : ''}`}>
         {!q && !error && <p className="py-16 text-center text-ink-600">Loading queue…</p>}
         {isAdmin && !serviceId && (
           <p className="notice notice-warn text-sm"><Icon name="layers" size={18} /><span>Choose a service at the top to manage its queue.</span></p>
@@ -191,7 +191,7 @@ export default function StaffDashboard() {
 
         {ready && (
           <>
-            <div role="tablist" aria-label="Queue sections" className="flex gap-1 rounded-xl bg-ink-100 p-1 lg:hidden">
+            <div role="tablist" aria-label="Queue sections" className="flex gap-1 rounded-xl bg-ink-100 p-1 md:hidden">
               {[['serving', 'Serving', null], ['waiting', 'Waiting', q.waiting.length], ['skipped', 'Skipped', q.skipped.length]].map(([id, label, n]) => (
                 <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
                   className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[9px] px-2 py-2.5 text-sm font-semibold ${tab === id ? 'bg-white text-brand-700 shadow-card' : 'text-ink-600'}`}>
@@ -200,9 +200,9 @@ export default function StaffDashboard() {
               ))}
             </div>
 
-            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-              <section className={`min-w-0 space-y-5 lg:block lg:space-y-6 ${tab === 'waiting' ? 'hidden' : ''}`}>
-                <div className={`${tab === 'serving' ? '' : 'hidden'} lg:block`}>
+            <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+              <section className={`min-w-0 space-y-5 md:block lg:space-y-6 ${tab === 'waiting' ? 'hidden' : ''}`}>
+                <div className={`${tab === 'serving' ? '' : 'hidden'} md:block`}>
                   {cur ? (
                     <div className="card overflow-hidden shadow-card lg:grid lg:grid-cols-[190px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)]">
                       <div className="flex items-end justify-between gap-3 border-b-[5px] border-gold-400 bg-brand-800 px-5 py-4 text-white lg:flex-col lg:items-start lg:border-r-[5px] lg:border-b-0 lg:p-6">
@@ -243,20 +243,20 @@ export default function StaffDashboard() {
                       {status !== 'open' && <p className="hint">Calling the next number opens your window again.</p>}
                     </div>
                   )}
-                  {nextForMe && cur && <p className="mt-3 text-center text-[13px] text-ink-600 lg:hidden">Up next: <b className="font-semibold text-ink-900">{nextForMe.number}</b>, {nextForMe.clientName}</p>}
+                  {nextForMe && cur && <p className="mt-3 text-center text-[13px] text-ink-600 md:hidden">Up next: <b className="font-semibold text-ink-900">{nextForMe.number}</b>, {nextForMe.clientName}</p>}
                 </div>
 
-                <div className={`card overflow-hidden ${tab === 'skipped' ? '' : 'hidden'} ${q.skipped.length ? 'lg:block' : 'lg:hidden'}`}>
+                <div className={`card overflow-hidden ${tab === 'skipped' ? '' : 'hidden'} ${q.skipped.length ? 'md:block' : 'md:hidden'}`}>
                   <button type="button" onClick={() => setSkippedOpen((v) => !v)} aria-expanded={skippedOpen}
-                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left lg:hover:bg-ink-50">
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left md:hover:bg-ink-50">
                     <span className="flex flex-wrap items-center gap-2.5">
                       <span className="font-display text-base font-bold">Skipped today</span>
                       <span className="min-w-7 rounded-full bg-warn-50 px-2 text-center font-display text-[13px] leading-6 font-bold text-warn-700">{q.skipped.length}</span>
                       <span className="text-[13px] text-ink-600">Put back in line goes 3 places behind</span>
                     </span>
-                    <Icon name="chevron-down" className={`hidden text-ink-600 transition-transform lg:block ${skippedOpen ? 'rotate-180' : ''}`} />
+                    <Icon name="chevron-down" className={`hidden text-ink-600 transition-transform md:block ${skippedOpen ? 'rotate-180' : ''}`} />
                   </button>
-                  <ul className={skippedOpen ? '' : 'lg:hidden'}>
+                  <ul className={skippedOpen ? '' : 'md:hidden'}>
                     {q.skipped.length === 0 && <li className="border-t border-ink-200 px-5 py-8 text-center text-ink-600">No skipped clients today.</li>}
                     {q.skipped.map((t) => (
                       <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ink-200 px-5 py-3.5">
@@ -275,7 +275,7 @@ export default function StaffDashboard() {
                 </div>
               </section>
 
-              <aside className={`card min-w-0 overflow-hidden shadow-card ${tab === 'waiting' ? '' : 'hidden'} lg:block`}>
+              <aside className={`card min-w-0 overflow-hidden shadow-card ${tab === 'waiting' ? '' : 'hidden'} md:block`}>
                 <div className="flex items-center justify-between gap-3 border-b border-ink-200 px-5 py-4">
                   <div>
                     <div className="flex items-center gap-2.5">
@@ -295,7 +295,7 @@ export default function StaffDashboard() {
                 {q.waiting.length === 0 ? (
                   <p className="px-5 py-8 text-center text-ink-600">No one is waiting.</p>
                 ) : (
-                  <ol className="lg:max-h-[64vh] lg:overflow-y-auto">
+                  <ol className="md:max-h-[64vh] md:overflow-y-auto">
                     {q.waiting.map((t) => {
                       const next = t.id === nextForMe?.id;
                       const mine = forMe(t);
@@ -337,7 +337,7 @@ export default function StaffDashboard() {
       </main>
 
       {ready && cur && (
-        <div className={`fixed inset-x-0 bottom-0 z-30 grid gap-2 border-t border-ink-200 bg-white px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_24px_rgb(23_35_27/0.08)] lg:hidden ${otherServices.length ? 'grid-cols-[1.4fr_1fr_1fr_1fr]' : 'grid-cols-[1.4fr_1fr_1fr]'}`}>
+        <div className={`fixed inset-x-0 bottom-0 z-30 grid gap-2 border-t border-ink-200 bg-white pt-3 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] short:pt-2 short:pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-10px_24px_rgb(23_35_27/0.08)] lg:hidden ${otherServices.length ? 'grid-cols-[1.4fr_1fr_1fr_1fr]' : 'grid-cols-[1.4fr_1fr_1fr]'}`}>
           {actionButtons(true)}
         </div>
       )}
@@ -383,7 +383,7 @@ function TransferMenu({ busy, services, onPick, mobile = false }) {
   return (
     <div className="relative">
       <button type="button" disabled={busy} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu"
-        className={`btn btn-secondary w-full ${mobile ? 'h-14 flex-col gap-0.5 px-1 text-[13px]' : 'px-2.5 text-sm'}`}>
+        className={`btn btn-secondary w-full ${mobile ? 'h-14 flex-col gap-0.5 px-1 text-[13px] short:h-11 short:flex-row short:gap-1.5' : 'px-2.5 text-sm'}`}>
         <Icon name="transfer" size={18} />{mobile ? 'Move' : 'Transfer'}{!mobile && <Icon name="chevron-down" size={16} />}
       </button>
       {open && (

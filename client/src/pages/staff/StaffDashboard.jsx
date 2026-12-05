@@ -33,13 +33,23 @@ export default function StaffDashboard() {
   const [now, setNow] = useState(Date.now());
 
   const qs = isAdmin && serviceId ? `?serviceId=${serviceId}` : '';
+  // Newest answer wins: a slow reload that started before a button press must not bring back the old queue
+  const seq = useRef(0);
   const load = useCallback(() => {
-    if (isAdmin && !serviceId) return api('/services').then((services) => setQ({ services, waiting: [], skipped: [], counts: {} }));
-    return api(`/staff/queue${qs}`, { auth: true }).then((d) => { setQ(d); setError(''); }).catch((e) => setError(e.message));
+    const n = ++seq.current;
+    if (isAdmin && !serviceId) return api('/services').then((services) => { if (n === seq.current) setQ({ services, waiting: [], skipped: [], counts: {} }); });
+    return api(`/staff/queue${qs}`, { auth: true })
+      .then((d) => { if (n === seq.current) { setQ(d); setError(''); } })
+      .catch((e) => { if (n === seq.current) setError(e.message); });
   }, [qs, isAdmin, serviceId]);
 
   const activeService = isAdmin ? serviceId : session?.user.serviceId;
-  const connected = useLive(session && activeService ? { serviceId: activeService } : null, () => load());
+  const myId = session?.user.id;
+  // Skip the reload when the only change was our own: the button's reply already had the new queue
+  const connected = useLive(session && activeService ? { serviceId: activeService } : null, (name, data) => {
+    const onlyMine = name === 'queue:updated' && myId != null && data?.by?.length && data.by.every((id) => id === myId);
+    if (!onlyMine) load();
+  });
 
   useEffect(() => {
     if (!session) return;
@@ -55,7 +65,8 @@ export default function StaffDashboard() {
       const r = await fn();
       if (r?.message) setNotice(r.message);
       else if (okMsg) setNotice(typeof okMsg === 'function' ? okMsg(r) : okMsg);
-      await load();
+      // The reply carries the updated queue, so there's no second trip to the server
+      if (r?.queue) { seq.current += 1; setQ(r.queue); } else await load();
     } catch (e) {
       setError(e.message);
     } finally {

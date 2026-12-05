@@ -28,23 +28,30 @@ const emit = (room, event, data) => io?.to(room).emit(event, data);
 /**
  * Call after anything changes a service's queue: refresh screens, then alert clients who are now near.
  * Bursts (e.g. 50 people taking numbers within a second) are combined into one update per service.
+ * `byUserId`: the staff member who made the change. The update lists who caused it (`by`, null for clients
+ * and the system), so a dashboard that already got the new queue in its own reply doesn't load it again.
  */
 const pending = new Map();
-export function queueChanged(serviceId) {
-  if (pending.has(serviceId)) return pending.get(serviceId);
-  const p = new Promise((resolve) => {
+export function queueChanged(serviceId, byUserId = null) {
+  const waiting = pending.get(serviceId);
+  if (waiting) {
+    waiting.by.add(byUserId);
+    return waiting.promise;
+  }
+  const by = new Set([byUserId]);
+  const promise = new Promise((resolve) => {
     setTimeout(() => {
       pending.delete(serviceId);
-      flushQueueChanged(serviceId).finally(resolve);
+      flushQueueChanged(serviceId, [...by]).finally(resolve);
     }, 250);
   });
-  pending.set(serviceId, p);
-  return p;
+  pending.set(serviceId, { promise, by });
+  return promise;
 }
 
-async function flushQueueChanged(serviceId) {
-  emit(`service:${serviceId}`, 'queue:updated', { serviceId });
-  emit('display', 'queue:updated', { serviceId });
+async function flushQueueChanged(serviceId, by) {
+  emit(`service:${serviceId}`, 'queue:updated', { serviceId, by });
+  emit('display', 'queue:updated', { serviceId, by });
   try {
     await alertNearTickets(serviceId);
   } catch (err) {

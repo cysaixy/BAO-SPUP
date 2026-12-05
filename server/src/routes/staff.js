@@ -27,23 +27,22 @@ const shape = (r) => r && ({
   isPriority: r.is_priority, department: r.department,
 });
 
-// GET /api/staff/queue — my current ticket, waiting list, skipped today, and today's counts
-staffRouter.get('/queue', async (req, res) => {
-  const serviceId = serviceOf(req);
-  const [current, waiting, skipped, counts, services, me] = await Promise.all([
+/** My current ticket, waiting list, skipped today and today's counts: one round of parallel queries. */
+async function loadQueue(user, serviceId) {
+  const [current, waiting, skipped, counts, services, me, settings] = await Promise.all([
     pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM}
       WHERE t.service_id = $1 AND t.queue_date = CURRENT_DATE AND t.status = 'called' AND t.served_by = $2
-      ORDER BY t.called_at DESC LIMIT 1`, [serviceId, req.user.id]),
+      ORDER BY t.called_at DESC LIMIT 1`, [serviceId, user.id]),
     pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM}
       WHERE t.service_id = $1 AND t.queue_date = CURRENT_DATE AND t.status = 'waiting' ORDER BY t.is_priority DESC, t.sort_time, t.id`, [serviceId]),
     pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM}
       WHERE t.service_id = $1 AND t.queue_date = CURRENT_DATE AND t.status = 'skipped' ORDER BY t.called_at DESC`, [serviceId]),
     pool.query(`SELECT status, count(*)::int AS n FROM tickets WHERE service_id = $1 AND queue_date = CURRENT_DATE GROUP BY status`, [serviceId]),
     pool.query(`SELECT id, name, prefix, ask_department FROM services WHERE is_active ORDER BY id`),
-    pool.query(`SELECT window_status, departments FROM users WHERE id = $1`, [req.user.id]),
+    pool.query(`SELECT window_status, departments FROM users WHERE id = $1`, [user.id]),
+    getSettings(),
   ]);
-  const settings = await getSettings();
-  res.json({
+  return {
     serviceId,
     current: shape(current.rows[0]) ?? null,
     waiting: waiting.rows.map(shape),
@@ -55,39 +54,50 @@ staffRouter.get('/queue', async (req, res) => {
     departments: settings.departments,
     windowStatus: me.rows[0]?.window_status ?? 'open',
     myDepartments: me.rows[0]?.departments ?? [],
-  });
+  };
+}
+
+// GET /api/staff/queue — my current ticket, waiting list, skipped today, and today's counts
+staffRouter.get('/queue', async (req, res) => {
+  res.json(await loadQueue(req.user, serviceOf(req)));
 });
+
+// The actions below also answer with `queue` (the same as GET /queue), so the dashboard updates from that
+// one reply instead of asking again. The database is a long way off (about 80 ms a trip), so every
+// statement saved is time the person at the counter doesn't wait.
 
 // POST /api/staff/call-next — call the next waiting ticket in my service
 staffRouter.post('/call-next', async (req, res) => {
   const serviceId = serviceOf(req);
   const ticket = await withTx(async (db) => {
-    const busy = await db.query(
-      `SELECT 1 FROM tickets WHERE served_by = $1 AND status = 'called' AND queue_date = CURRENT_DATE`, [req.user.id]);
-    if (busy.rows[0]) throw httpError(409, 'Finish the current client first (Serve, Skip or Transfer)');
-    // Calling a client means the window is working again
+    // Calling a client means the window is working again (undone by the rollback if we stop here)
     const { rows: [me] } = await db.query(
-      `UPDATE users SET status_changed_at = CASE WHEN window_status = 'open' THEN status_changed_at ELSE now() END,
-         window_status = 'open'
-       WHERE id = $1 RETURNING departments`, [req.user.id]);
+      `WITH me AS (
+         UPDATE users SET status_changed_at = CASE WHEN window_status = 'open' THEN status_changed_at ELSE now() END,
+           window_status = 'open'
+         WHERE id = $1 RETURNING departments)
+       SELECT (SELECT departments FROM me) AS departments,
+              (SELECT ask_department FROM services WHERE id = $2) AS ask_department,
+              EXISTS (SELECT 1 FROM tickets WHERE served_by = $1 AND status = 'called' AND queue_date = CURRENT_DATE) AS busy`,
+      [req.user.id, serviceId]);
+    if (me.busy) throw httpError(409, 'Finish the current client first (Serve, Skip or Transfer)');
     // Assessment staff assigned to departments call only those departments (and clients with no department)
-    const { rows: [svc] } = await db.query('SELECT ask_department FROM services WHERE id = $1', [serviceId]);
-    const depts = svc?.ask_department && me?.departments?.length ? me.departments : null;
+    const depts = me.ask_department && me.departments?.length ? me.departments : null;
     const { rows } = await db.query(
-      `SELECT id FROM tickets WHERE service_id = $1 AND queue_date = CURRENT_DATE AND status = 'waiting'
-         AND ($2::text[] IS NULL OR department IS NULL OR department = ANY($2))
-       ORDER BY ${QUEUE_ORDER} LIMIT 1 FOR UPDATE SKIP LOCKED`, [serviceId, depts]);
-    if (!rows[0]) return null;
-    await db.query(
-      `UPDATE tickets SET status = 'called', called_at = now(), served_by = $2, window_no = $3 WHERE id = $1`,
-      [rows[0].id, req.user.id, req.user.windowNo ?? null]);
-    return rows[0].id;
+      `UPDATE tickets SET status = 'called', called_at = now(), served_by = $2, window_no = $3
+       WHERE id = (
+         SELECT id FROM tickets WHERE service_id = $1 AND queue_date = CURRENT_DATE AND status = 'waiting'
+           AND ($4::text[] IS NULL OR department IS NULL OR department = ANY($4))
+         ORDER BY ${QUEUE_ORDER} LIMIT 1 FOR UPDATE SKIP LOCKED)
+       RETURNING id`,
+      [serviceId, req.user.id, req.user.windowNo ?? null, depts]);
+    return rows[0]?.id ?? null;
   });
-  if (!ticket) return res.json({ current: null, message: 'No one is waiting for your window' });
-  const { rows } = await pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM} WHERE t.id = $1`, [ticket]);
-  res.json({ current: shape(rows[0]) });
+  const queue = await loadQueue(req.user, serviceId);
+  if (!ticket) return res.json({ current: null, message: 'No one is waiting for your window', queue });
+  res.json({ current: queue.current, queue });
   await ticketCalled(ticket);
-  await queueChanged(serviceId);
+  await queueChanged(serviceId, req.user.id);
 });
 
 // PATCH /api/staff/tickets/:id — { action: 'serve' | 'skip' | 'recall' | 'requeue' }
@@ -112,8 +122,9 @@ staffRouter.patch('/tickets/:id', async (req, res) => {
     }
 
     if (action === 'serve') {
-      await db.query(`UPDATE tickets SET status = 'served', served_at = now() WHERE id = $1`, [id]);
-      await db.query('DELETE FROM push_subscriptions WHERE ticket_id = $1', [id]);
+      await db.query(
+        `WITH gone AS (DELETE FROM push_subscriptions WHERE ticket_id = $1)
+         UPDATE tickets SET status = 'served', served_at = now() WHERE id = $1`, [id]);
     } else if (action === 'skip') {
       await db.query(`UPDATE tickets SET status = 'skipped' WHERE id = $1`, [id]);
     } else if (action === 'recall') {
@@ -141,9 +152,9 @@ staffRouter.patch('/tickets/:id', async (req, res) => {
     }
     return { ok: true };
   });
-  res.json(result);
+  res.json({ ...result, queue: await loadQueue(req.user, serviceId) });
   if (action === 'recall') await ticketCalled(id);
-  else await queueChanged(serviceId);
+  else await queueChanged(serviceId, req.user.id);
 });
 
 // POST /api/staff/tickets/:id/transfer — { toServiceId, transactionTypeId? }
@@ -175,10 +186,13 @@ staffRouter.post('/tickets/:id/transfer', async (req, res) => {
       [id, newCode]);
     return { newCode, oldCode: t.ticket_code };
   });
-  const { rows } = await pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM} WHERE t.ticket_code = $1`, [code.newCode]);
-  res.status(201).json({ newTicket: shape(rows[0]) });
+  const [{ rows }, queue] = await Promise.all([
+    pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM} WHERE t.ticket_code = $1`, [code.newCode]),
+    loadQueue(req.user, serviceId),
+  ]);
+  res.status(201).json({ newTicket: shape(rows[0]), queue });
   ticketTransferred(code.oldCode, code.newCode);
-  await queueChanged(serviceId);
+  await queueChanged(serviceId, req.user.id);
   await queueChanged(toServiceId);
 });
 
@@ -198,22 +212,27 @@ staffRouter.post('/walk-in', async (req, res) => {
     clientIdNo: String(b.clientIdNo ?? '').trim().slice(0, 30) || null,
     contactNo: String(b.contactNo ?? '').trim().slice(0, 20) || null,
   }, { ignoreCutoff: true });
-  const { rows } = await pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM} WHERE t.ticket_code = $1`, [code]);
-  res.status(201).json({ ticket: shape(rows[0]) });
-  await queueChanged(serviceId);
+  const [{ rows }, queue] = await Promise.all([
+    pool.query(`SELECT ${TICKET_COLS} ${TICKET_FROM} WHERE t.ticket_code = $1`, [code]),
+    loadQueue(req.user, serviceId),
+  ]);
+  res.status(201).json({ ticket: shape(rows[0]), queue });
+  await queueChanged(serviceId, req.user.id);
 });
 
 // POST /api/staff/status — { status: 'open' | 'break' | 'closed' } my window's status (shown on the TV)
 staffRouter.post('/status', async (req, res) => {
   const status = req.body?.status;
   if (!['open', 'break', 'closed'].includes(status)) throw httpError(400, 'Status must be open, break or closed');
-  if (status !== 'open') {
-    const busy = await pool.query(
-      `SELECT 1 FROM tickets WHERE served_by = $1 AND status = 'called' AND queue_date = CURRENT_DATE`, [req.user.id]);
-    if (busy.rows[0]) throw httpError(409, 'Finish the current client first (Serve, Skip or Transfer)');
-  }
+  // One statement: going on break or closing is refused while a client is still being served
   const { rows } = await pool.query(
-    `UPDATE users SET window_status = $2, status_changed_at = now() WHERE id = $1 RETURNING service_id`, [req.user.id, status]);
-  res.json({ ok: true, windowStatus: status });
-  if (rows[0]?.service_id) await queueChanged(rows[0].service_id);
+    `UPDATE users SET window_status = $2, status_changed_at = now()
+     WHERE id = $1 AND ($2 = 'open' OR NOT EXISTS (
+       SELECT 1 FROM tickets WHERE served_by = $1 AND status = 'called' AND queue_date = CURRENT_DATE))
+     RETURNING service_id`, [req.user.id, status]);
+  if (!rows[0]) throw httpError(409, 'Finish the current client first (Serve, Skip or Transfer)');
+  let serviceId = null;
+  try { serviceId = serviceOf(req); } catch { /* an admin with no service chosen: nothing to show */ }
+  res.json({ ok: true, windowStatus: status, ...(serviceId ? { queue: await loadQueue(req.user, serviceId) } : {}) });
+  if (rows[0].service_id) await queueChanged(rows[0].service_id, req.user.id);
 });

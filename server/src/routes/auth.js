@@ -23,7 +23,7 @@ authRouter.post('/login', async (req, res) => {
   await pool.query(`UPDATE users SET window_status = 'open', status_changed_at = now() WHERE id = $1`, [user.id]);
   res.json({
     token: signToken(user),
-    user: { name: user.full_name, role: user.role, serviceId: user.service_id, serviceName: user.service_name, windowNo: user.window_no },
+    user: { id: user.id, name: user.full_name, role: user.role, serviceId: user.service_id, serviceName: user.service_name, windowNo: user.window_no },
   });
 });
 

@@ -145,7 +145,7 @@ export default function Help() {
 
 function Section({ id, title, intro, children }) {
   return (
-    <section id={id} className="card scroll-mt-4 space-y-4 p-6">
+    <section id={id} className="card scroll-mt-[calc(5.5rem+env(safe-area-inset-top))] space-y-4 p-6">
       <h2 className="font-display text-2xl font-extrabold tracking-tight text-brand-700">{title}</h2>
       <p className="text-ink-600">{intro}</p>
       {children}

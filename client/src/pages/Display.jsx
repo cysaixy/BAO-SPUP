@@ -36,7 +36,7 @@ export default function Display() {
   const numberSize = `clamp(56px, ${Math.min(26 / n, 12)}vw, 168px)`;
   return (
     <div className="flex min-h-dvh flex-col bg-ink-50 fit:h-dvh fit:overflow-hidden" onClick={() => setSoundOn(true)}>
-      <header className="safe-top flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b-8 border-gold-400 bg-brand-800 px-4 py-3 lg:px-[3vw] lg:py-[1.6vh]">
+      <header className="safe-top sticky top-0 z-40 flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b-8 border-gold-400 bg-brand-800 px-4 py-3 lg:px-[3vw] lg:py-[1.6vh]">
         <div className="flex min-w-0 items-center gap-3 lg:gap-[1.2vw]">
           {/* Seal: 48 px on phones, 64 px on tablets, 96 px on the TV */}
           <span className="shrink-0 *:size-12! sm:*:size-16! lg:*:size-24!"><Logo size={96} /></span>
@@ -116,7 +116,7 @@ export default function Display() {
       </footer>
 
       {flash && (
-        <div className="pointer-events-none fixed inset-0 flex items-center justify-center bg-brand-900/85">
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-brand-900/85">
           <div className="mx-4 rounded-[40px] border-8 border-gold-400 bg-white px-6 py-[5vh] text-center shadow-2xl sm:px-[6vw]">
             <p className="over text-[clamp(16px,1.6vw,34px)] tracking-[0.16em] text-ink-600">Now calling</p>
             <p className="font-display text-[clamp(64px,11vw,220px)] leading-none font-extrabold tracking-tight text-brand-700">{flash.number}</p>

@@ -182,7 +182,7 @@ export default function TicketPage() {
 /** Full-screen "it's your turn" view. */
 function YourTurn({ t, grace }) {
   return (
-    <div className="flex min-h-dvh flex-col overflow-hidden bg-brand-800 text-white">
+    <div className="flex min-h-dvh flex-col overflow-hidden bg-brand-800 text-white supports-[overflow:clip]:overflow-clip">
       <AppBar />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center px-6 pt-10 pb-8 text-center" aria-live="assertive">
         <span className="pill bg-gold-400 px-3.5 py-1.5 text-sm text-brand-900"><Icon name="bell" size={16} />It's your turn</span>

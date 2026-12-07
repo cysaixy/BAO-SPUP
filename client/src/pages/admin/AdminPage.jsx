@@ -64,7 +64,7 @@ export default function AdminPage() {
 
       <div className="safe-x mx-auto max-w-7xl lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
         <aside className="hidden py-7 lg:block print:hidden">
-          <nav className="card sticky top-6 space-y-0.5 p-2" aria-label="Admin sections">
+          <nav className="card sticky top-22.5 space-y-0.5 p-2" aria-label="Admin sections">
             {TABS.map(([id, label, icon]) => tabButton(id, label, icon, true))}
             <p className="over px-3 pt-4 pb-1.5 text-[11px] text-ink-400">Screens</p>
             {SCREENS.map(([href, label, icon]) => (

@@ -36,7 +36,7 @@ export function Lockup({ office = 'Business Affairs Office', size = 'md', onWhit
 /** Green top bar for the client screens, with a help button on the right. */
 export function AppBar({ wide = false, office = 'Business Affairs Office', right }) {
   return (
-    <header className="safe-top border-b-[3px] border-gold-400 bg-brand-800">
+    <header className="safe-top sticky top-0 z-40 border-b-[3px] border-gold-400 bg-brand-800">
       <div className={`safe-x mx-auto flex items-center justify-between gap-3 py-3 ${wide ? 'max-w-3xl' : 'max-w-md'}`}>
         <Lockup size="sm" office={office} />
         {right ?? (
@@ -66,7 +66,7 @@ export function BrandHeader({ title = 'BAO Queue', subtitle, wide = false }) {
 /** Top bar for staff and admin screens: seal, current screen, navigation in the middle, status and user menu on the right. */
 export function StaffBar({ title, subtitle, children, right, navClassName = '' }) {
   return (
-    <header className="safe-top border-b-[3px] border-gold-400 bg-brand-800">
+    <header className="safe-top sticky top-0 z-40 border-b-[3px] border-gold-400 bg-brand-800">
       <div className="safe-x mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4 lg:flex-none">
           <Link to="/" className="shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:outline-none" aria-label="BAO Queue home"><Logo size={38} /></Link>

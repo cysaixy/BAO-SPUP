@@ -4,6 +4,7 @@ import { api, setStaffSession, staffSession } from '../../api.js';
 import { LiveBadge, MenuItem, MenuSeparator, NavItem, StaffBar, UserMenu } from '../../components/Brand.jsx';
 import ChangePassword from '../../components/ChangePassword.jsx';
 import Icon from '../../components/Icon.jsx';
+import SegmentThumb from '../../components/SegmentThumb.jsx';
 import { useLive } from '../../live.js';
 
 const CLIENT_LABEL = { student: 'Student / Parent', employee: 'Employee', visitor: 'Visitor' };
@@ -83,6 +84,9 @@ export default function StaffDashboard() {
   const setStatus = (st) => act(() => post('/status', { status: st }), STATUS.find(([v]) => v === st)[3]);
   const canPrioritize = (t) => q?.priorityEnabled || t.isPriority;
   const windowNo = cur?.windowNo ?? session?.user.windowNo;
+  // Display only: the admin picked another queue and its numbers haven't arrived yet
+  const switching = Boolean(isAdmin && serviceId && q && q.serviceId !== serviceId);
+  const subtitle = [session?.user.windowNo && `Window ${session.user.windowNo}`, isAdmin && 'Administrator'].filter(Boolean).join(', ') || null;
 
   const serve = () => act(() => patch(cur.id, 'serve'), `${cur.number} served`);
   const recall = () => act(() => patch(cur.id, 'recall'), `${cur.number} called again`);
@@ -118,9 +122,10 @@ export default function StaffDashboard() {
 
   return (
     <div className="min-h-dvh">
-      <StaffBar title={serviceName ?? 'BAO Staff'}
-        navClassName={isAdmin ? 'max-lg:order-last max-lg:w-full' : ''}
-        subtitle={[session.user.windowNo && `Window ${session.user.windowNo}`, isAdmin && 'Administrator'].filter(Boolean).join(', ') || null}
+      <StaffBar title={serviceName ?? 'BAO Staff'} subtitle={subtitle}
+        heading={isAdmin ? <ServicePicker services={q?.services ?? []} value={serviceId} onChange={setServiceId} subtitle={subtitle} busy={switching} /> : undefined}
+        // Admins below large screens: the links get a row of their own, with labels (three equal columns on phones)
+        navClassName={isAdmin ? 'max-lg:order-last max-lg:w-full max-lg:border-t max-lg:border-white/10 max-lg:pt-2 max-sm:grid max-sm:grid-cols-3 max-sm:[&>a]:min-w-0 max-sm:[&>a]:justify-center max-sm:[&>a]:gap-1.5 max-sm:[&>a]:px-1 max-sm:[&>a]:text-[13px]' : ''}
         right={(
           <>
             <LiveBadge connected={connected} />
@@ -132,25 +137,25 @@ export default function StaffDashboard() {
             </UserMenu>
           </>
         )}>
-        {isAdmin && (
-          <ServicePicker services={q?.services ?? []} value={serviceId} onChange={setServiceId} />
-        )}
-        <NavItem to="/staff" icon="layers" active className="max-sm:hidden">Queue</NavItem>
-        {isAdmin && <NavItem to="/admin" icon="chart">Admin</NavItem>}
-        <NavItem href="/display" newTab icon="monitor">TV display</NavItem>
-        <NavItem href="/help#staff" newTab icon="help">Help</NavItem>
+        <NavItem to="/staff" icon="layers" active className="max-sm:hidden" label={isAdmin ? 'Queue' : undefined}>Queue</NavItem>
+        {isAdmin && <NavItem to="/admin" icon="chart" label="Admin">Admin</NavItem>}
+        <NavItem href="/display" newTab icon="monitor" label={isAdmin ? 'TV display' : undefined}>TV display</NavItem>
+        <NavItem href="/help#staff" newTab icon="help" label={isAdmin ? 'Help' : undefined}>Help</NavItem>
       </StaffBar>
 
+      {/* While another queue loads, the old one dims and can't be clicked, so nothing is done on the wrong queue */}
+      <div aria-busy={switching || undefined} className={`transition-opacity duration-200 ${switching ? 'pointer-events-none opacity-55' : ''}`}>
       {ready && (
         <div className="border-b border-ink-200 bg-white">
           <div className="safe-x mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2.5 py-2.5">
             <div className="flex w-full items-center gap-3 sm:w-auto">
               <span className="over hidden text-ink-600 lg:inline">Your window</span>
-              <div role="radiogroup" aria-label="Window status" className="flex flex-1 gap-1 rounded-xl bg-ink-100 p-1 sm:flex-none">
+              <div role="radiogroup" aria-label="Window status" className="relative grid flex-1 grid-cols-3 gap-1 rounded-xl bg-ink-100 p-1 sm:flex-none">
+                <SegmentThumb index={STATUS.findIndex(([v]) => v === status)} count={STATUS.length} />
                 {STATUS.map(([v, label, icon]) => (
                   <button key={v} type="button" role="radio" aria-checked={status === v} disabled={busy}
                     onClick={() => status !== v && setStatus(v)}
-                    className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[9px] px-3 py-2 text-sm font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none sm:flex-none ${status === v ? `bg-white shadow-card ${v === 'open' ? 'text-brand-700' : 'text-warn-700'}` : 'text-ink-600 hover:text-ink-900'}`}>
+                    className={`relative flex cursor-pointer items-center justify-center gap-1.5 rounded-[9px] px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none disabled:cursor-wait ${status === v ? (v === 'open' ? 'text-brand-700' : 'text-warn-700') : 'text-ink-600 hover:text-ink-900'}`}>
                     <Icon name={icon} size={16} />{label}
                   </button>
                 ))}
@@ -159,7 +164,7 @@ export default function StaffDashboard() {
             <div className="grid w-full grid-cols-4 gap-2 sm:flex sm:w-auto" aria-label="Today">
               {[['users', q.waiting.length, 'waiting'], ['check', q.counts.served ?? 0, 'served'], ['skip', q.counts.skipped ?? 0, 'skipped'], ['transfer', q.counts.transferred ?? 0, 'moved']].map(([icon, n, label]) => (
                 <span key={label} className="flex flex-col items-center rounded-[10px] border border-ink-200 px-1 py-1 text-xs text-ink-600 sm:flex-row sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-sm">
-                  <Icon name={icon} size={16} className="max-sm:hidden" /><b className="font-display text-base font-extrabold text-ink-900">{n}</b>{label}
+                  <Icon name={icon} size={16} className="max-sm:hidden" /><b className="font-display text-base font-extrabold text-ink-900 tabular-nums">{n}</b>{label}
                 </span>
               ))}
             </div>
@@ -187,19 +192,21 @@ export default function StaffDashboard() {
         </div>
 
         {ready && (
-          <>
-            <div role="tablist" aria-label="Queue sections" className="flex gap-1 rounded-xl bg-ink-100 p-1 md:hidden">
+          // A new key for each queue, so the chosen queue fades in instead of jumping
+          <div key={q.serviceId ?? 'none'} className="space-y-5 motion-safe:animate-fade-in">
+            <div role="tablist" aria-label="Queue sections" className="relative grid grid-cols-3 gap-1 rounded-xl bg-ink-100 p-1 md:hidden">
+              <SegmentThumb index={['serving', 'waiting', 'skipped'].indexOf(tab)} count={3} />
               {[['serving', 'Serving', null], ['waiting', 'Waiting', q.waiting.length], ['skipped', 'Skipped', q.skipped.length]].map(([id, label, n]) => (
                 <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                  className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[9px] px-2 py-2.5 text-sm font-semibold ${tab === id ? 'bg-white text-brand-700 shadow-card' : 'text-ink-600'}`}>
-                  {label}{n != null && <span className={`rounded-full px-1.5 text-xs leading-5 ${tab === id ? 'bg-brand-50' : 'bg-white/70'}`}>{n}</span>}
+                  className={`relative flex cursor-pointer items-center justify-center gap-1.5 rounded-[9px] px-2 py-2.5 text-sm font-semibold transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none ${tab === id ? 'text-brand-700' : 'text-ink-600'}`}>
+                  {label}{n != null && <span className={`min-w-5 rounded-full px-1.5 text-center text-xs leading-5 tabular-nums transition-colors duration-200 ${tab === id ? 'bg-brand-50' : 'bg-white/70'}`}>{n}</span>}
                 </button>
               ))}
             </div>
 
             <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
               <section className={`min-w-0 space-y-5 md:block lg:space-y-6 ${tab === 'waiting' ? 'hidden' : ''}`}>
-                <div className={`${tab === 'serving' ? '' : 'hidden'} md:block`}>
+                <div className={`${tab === 'serving' ? '' : 'hidden'} md:block max-md:motion-safe:animate-fade-in`}>
                   {cur ? (
                     <div className="card overflow-hidden shadow-card lg:grid lg:grid-cols-[190px_minmax(0,1fr)] xl:grid-cols-[230px_minmax(0,1fr)]">
                       <div className="flex items-end justify-between gap-3 border-b-[5px] border-gold-400 bg-brand-800 px-5 py-4 text-white lg:flex-col lg:items-start lg:border-r-[5px] lg:border-b-0 lg:p-6">
@@ -243,7 +250,7 @@ export default function StaffDashboard() {
                   {nextForMe && cur && <p className="mt-3 text-center text-[13px] text-ink-600 md:hidden">Up next: <b className="font-semibold text-ink-900">{nextForMe.number}</b>, {nextForMe.clientName}</p>}
                 </div>
 
-                <div className={`card overflow-hidden ${tab === 'skipped' ? '' : 'hidden'} ${q.skipped.length ? 'md:block' : 'md:hidden'}`}>
+                <div className={`card overflow-hidden ${tab === 'skipped' ? '' : 'hidden'} ${q.skipped.length ? 'md:block' : 'md:hidden'} max-md:motion-safe:animate-fade-in`}>
                   <button type="button" onClick={() => setSkippedOpen((v) => !v)} aria-expanded={skippedOpen}
                     className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left md:hover:bg-ink-50">
                     <span className="flex flex-wrap items-center gap-2.5">
@@ -272,7 +279,7 @@ export default function StaffDashboard() {
                 </div>
               </section>
 
-              <aside className={`card min-w-0 overflow-hidden shadow-card ${tab === 'waiting' ? '' : 'hidden'} md:block`}>
+              <aside className={`card min-w-0 overflow-hidden shadow-card ${tab === 'waiting' ? '' : 'hidden'} md:block max-md:motion-safe:animate-fade-in`}>
                 <div className="flex items-center justify-between gap-3 border-b border-ink-200 px-5 py-4">
                   <div>
                     <div className="flex items-center gap-2.5">
@@ -329,7 +336,7 @@ export default function StaffDashboard() {
                 )}
               </aside>
             </div>
-          </>
+          </div>
         )}
       </main>
 
@@ -338,14 +345,18 @@ export default function StaffDashboard() {
           {actionButtons(true)}
         </div>
       )}
+      </div>
 
       {showPassword && <ChangePassword onClose={(msg) => { setShowPassword(false); if (msg) setNotice(msg); }} />}
     </div>
   );
 }
 
-/** Admin's service picker in the green bar: letter badge and name, opening a list of the services. */
-function ServicePicker({ services, value, onChange }) {
+/**
+ * Admin's queue switcher, shown as the page title in the green bar: letter badge, queue name and subtitle,
+ * opening a list of the services. A spinner replaces the arrow while the chosen queue loads.
+ */
+function ServicePicker({ services, value, onChange, subtitle, busy = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const current = services.find((s) => s.id === value);
@@ -368,25 +379,33 @@ function ServicePicker({ services, value, onChange }) {
   };
   const pick = (id) => { onChange(id); setOpen(false); };
   return (
-    <div className="relative mr-1 max-sm:min-w-0 max-sm:flex-1" ref={ref}>
-      <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={`Service to manage: ${current?.name ?? 'none chosen'}`} onClick={() => setOpen((v) => !v)}
-        className={`flex h-10 max-w-56 cursor-pointer items-center gap-2 rounded-[10px] max-sm:w-full max-sm:max-w-none py-1 pr-2.5 pl-1.5 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:outline-none ${current ? 'bg-white/12 hover:bg-white/18' : 'bg-gold-400/15 ring-[1.5px] ring-gold-400 hover:bg-gold-400/25'}`}>
-        {current
-          ? <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-gold-400 font-display text-[13px] font-extrabold text-brand-900">{current.prefix}</span>
-          : <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-gold-400 text-brand-900"><Icon name="layers" size={16} /></span>}
-        <span className="min-w-0 flex-1 truncate text-left">{current?.name ?? 'Choose service'}</span>
-        <Icon name="chevron-down" size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+    // Phones: the list spans the green bar (the bar is its frame), so it never runs off the screen
+    <div className="relative min-w-0 max-sm:static" ref={ref}>
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-busy={busy || undefined} title={current?.name}
+        aria-label={`Queue to manage: ${current?.name ?? 'none chosen'}`} onClick={() => setOpen((v) => !v)}
+        className={`flex max-w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-xl py-1 pl-1 text-left text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:outline-none ${current ? `pr-2 hover:bg-white/10 ${open ? 'bg-white/10' : ''}` : 'bg-gold-400/15 pr-3 ring-[1.5px] ring-gold-400 hover:bg-gold-400/25'}`}>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gold-400 font-display text-base font-extrabold text-brand-900">
+          {current ? current.prefix : <Icon name="layers" size={18} />}
+        </span>
+        {/* Phones: up to two lines for long names (the role is in the avatar menu); wider: one line and the subtitle */}
+        <span className="min-w-0">
+          <span className="block font-display text-[15px] leading-4.5 font-bold max-sm:line-clamp-2 sm:truncate sm:text-[17px] sm:leading-5">{current?.name ?? 'Choose a service'}</span>
+          {subtitle && <span className="block truncate text-[13px] leading-4 text-white/70 max-sm:hidden">{subtitle}</span>}
+        </span>
+        {busy
+          ? <Icon name="loader" size={16} className="shrink-0 animate-spin text-gold-400 motion-reduce:animate-none" />
+          : <Icon name="chevron-down" size={16} className={`shrink-0 text-white/75 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />}
       </button>
       {open && (
         <div role="listbox" aria-label="Services" onKeyDown={move}
-          className="absolute left-0 z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-ink-200 bg-white p-1.5 text-ink-900 shadow-raised">
+          className="absolute z-40 mt-2 w-88 origin-top-left animate-pop-in overflow-hidden rounded-2xl border border-ink-200 bg-white p-1.5 text-ink-900 shadow-raised motion-reduce:animate-none max-sm:inset-x-4 max-sm:w-auto sm:left-0">
           <p className="over px-3 pt-2 pb-1.5 text-[11px] text-ink-600">Manage the queue of</p>
           {services.map((s) => {
             const on = s.id === value;
             return (
               <button key={s.id} type="button" role="option" aria-selected={on} onClick={() => pick(s.id)}
-                className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left focus-visible:outline-none ${on ? 'bg-brand-50' : 'hover:bg-ink-50 focus-visible:bg-ink-50'} focus-visible:ring-2 focus-visible:ring-brand-700`}>
-                <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg font-display text-base font-extrabold ${on ? 'bg-brand-800 text-gold-400' : 'bg-ink-100 text-brand-700'}`}>{s.prefix}</span>
+                className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors focus-visible:outline-none ${on ? 'bg-brand-50' : 'hover:bg-ink-50 focus-visible:bg-ink-50'} focus-visible:ring-2 focus-visible:ring-brand-700`}>
+                <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg font-display text-base font-extrabold transition-colors ${on ? 'bg-brand-800 text-gold-400' : 'bg-ink-100 text-brand-700'}`}>{s.prefix}</span>
                 <span className={`min-w-0 flex-1 text-[15px] leading-5 font-semibold ${on ? 'text-brand-800' : ''}`}>{s.name}</span>
                 {on && <Icon name="check" size={18} strokeWidth={2.5} className="text-brand-700" />}
               </button>
@@ -440,7 +459,7 @@ function TransferMenu({ busy, services, onPick, mobile = false }) {
       {open && (
         <>
           <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setOpen(false)} />
-          <div role="menu" className={`absolute right-0 z-20 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-ink-200 bg-white py-1 shadow-raised ${mobile ? 'bottom-full mb-2' : 'mt-2'}`}>
+          <div role="menu" className={`absolute right-0 z-20 w-64 max-w-[calc(100vw-2rem)] animate-pop-in overflow-hidden rounded-xl border border-ink-200 bg-white py-1 shadow-raised motion-reduce:animate-none ${mobile ? 'bottom-full mb-2 origin-bottom-right' : 'mt-2 origin-top-right'}`}>
             <p className="over px-4 pt-2 pb-1 text-[11px] text-ink-600">Move client to</p>
             {services.map((s) => (
               <button key={s.id} type="button" role="menuitem" onClick={() => { setOpen(false); onPick(s); }}

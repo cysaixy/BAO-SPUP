@@ -63,32 +63,40 @@ export function BrandHeader({ title = 'BAO Queue', subtitle, wide = false }) {
   );
 }
 
-/** Top bar for staff and admin screens: seal, current screen, navigation in the middle, status and user menu on the right. */
-export function StaffBar({ title, subtitle, children, right, navClassName = '' }) {
+/**
+ * Top bar for staff and admin screens: seal, current screen, navigation in the middle, status and user menu on the right.
+ * `heading` replaces the title and subtitle, e.g. with the admin's queue switcher. One row on large screens: a long title shortens with "…".
+ */
+export function StaffBar({ title, subtitle, heading, children, right, navClassName = '' }) {
   return (
     <header className="safe-top sticky top-0 z-40 border-b-[3px] border-gold-400 bg-brand-800">
-      <div className="safe-x mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
-        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4 lg:flex-none">
+      <div className="safe-x mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 py-2.5 lg:flex-nowrap">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4 lg:flex-initial">
           <Link to="/" className="shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:outline-none" aria-label="BAO Queue home"><Logo size={38} /></Link>
-          <span className="hidden font-display text-[15px] font-extrabold tracking-wide text-white lg:inline">BAO Queue</span>
-          <span className="hidden h-8 w-px bg-white/20 lg:block" />
-          <div className="min-w-0">
-            <p className="truncate font-display text-[15px] leading-5 font-bold text-white sm:text-[17px]">{title}</p>
-            {subtitle && <p className="truncate text-[13px] leading-4 text-white/70">{subtitle}</p>}
-          </div>
+          {/* With a switcher as the heading, the seal alone stands for BAO Queue, leaving room for long queue names */}
+          {!heading && <span className="hidden font-display text-[15px] font-extrabold tracking-wide whitespace-nowrap text-white xl:inline">BAO Queue</span>}
+          {!heading && <span className="hidden h-8 w-px shrink-0 bg-white/20 xl:block" />}
+          {heading ?? (
+            <div className="min-w-0">
+              {/* Phones: up to two lines, so long counter names like "Check Requisition & Releasing" show in full */}
+              <p className="font-display text-[15px] leading-4.5 font-bold text-white max-sm:line-clamp-2 sm:truncate sm:text-[17px] sm:leading-5">{title}</p>
+              {subtitle && <p className="truncate text-[13px] leading-4 text-white/70">{subtitle}</p>}
+            </div>
+          )}
         </div>
-        <nav className={`flex flex-wrap items-center gap-1 lg:mx-auto ${navClassName}`}>{children}</nav>
-        {right && <div className="flex items-center gap-2">{right}</div>}
+        <nav className={`flex flex-wrap items-center gap-1 lg:mx-auto lg:shrink-0 lg:flex-nowrap ${navClassName}`}>{children}</nav>
+        {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
       </div>
     </header>
   );
 }
 
-/** Connection status for live updates. */
+/** Connection status for live updates. Icon only on laptop widths, where the bar is most crowded. */
 export function LiveBadge({ connected }) {
+  const text = connected ? 'Live' : 'Reconnecting';
   return (
-    <span className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold sm:flex ${connected ? 'bg-green-500/20 text-green-100' : 'bg-white/10 text-white/70'}`}>
-      <Icon name={connected ? 'wifi' : 'wifi-off'} size={14} />{connected ? 'Live' : 'Reconnecting'}
+    <span title={text} className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors sm:flex lg:max-xl:px-2 ${connected ? 'bg-green-500/20 text-green-100' : 'bg-white/10 text-white/70'}`}>
+      <Icon name={connected ? 'wifi' : 'wifi-off'} size={14} /><span className="lg:max-xl:sr-only">{text}</span>
     </span>
   );
 }
@@ -112,16 +120,16 @@ export function UserMenu({ name, role, children }) {
       <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
         className="flex cursor-pointer items-center gap-2 rounded-full bg-white/10 py-1 pr-2 pl-1 text-white hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:outline-none">
         <span className="flex size-8 items-center justify-center rounded-full bg-gold-400 font-display text-xs font-extrabold text-brand-900">{initialsOf(name)}</span>
-        <span className="hidden text-left leading-4 lg:block">
+        <span className="hidden text-left leading-4 whitespace-nowrap xl:block">
           <span className="block text-sm font-semibold">{name}</span>
           <span className="block text-xs text-white/65">{role}</span>
         </span>
-        <Icon name="chevron-down" size={16} className={`transition-transform max-sm:hidden ${open ? 'rotate-180' : ''}`} />
+        <Icon name="chevron-down" size={16} className={`transition-transform duration-200 max-sm:hidden ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div role="menu" onClick={() => setOpen(false)}
-          className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-ink-200 bg-white p-1.5 text-ink-900 shadow-raised">
-          <div className="px-3 pt-2 pb-2.5 lg:hidden"><p className="text-sm font-semibold">{name}</p><p className="text-xs text-ink-600">{role}</p></div>
+          className="absolute right-0 z-40 mt-2 w-60 origin-top-right animate-pop-in overflow-hidden rounded-2xl border border-ink-200 bg-white p-1.5 text-ink-900 shadow-raised motion-reduce:animate-none">
+          <div className="px-3 pt-2 pb-2.5 xl:hidden"><p className="text-sm font-semibold">{name}</p><p className="text-xs text-ink-600">{role}</p></div>
           {children}
         </div>
       )}
@@ -142,7 +150,7 @@ export function MenuItem({ icon, children, onClick, to, href, newTab = false, da
 export const MenuSeparator = () => <hr className="mx-2 my-1 border-ink-200" />;
 
 const navClass = (active, extra = '') =>
-  `flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm font-semibold hover:bg-white/10 ${active ? 'bg-white/12 text-white' : 'text-white/85'} ${extra}`;
+  `flex h-10 items-center gap-2 rounded-[10px] px-3 text-sm font-semibold whitespace-nowrap transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:outline-none ${active ? 'bg-white/12 text-white' : 'text-white/85'} ${extra}`;
 
 /** Link, external link or button in the staff bar. */
 export function NavItem({ to, href, onClick, icon, children, active = false, newTab = false, label, className = '' }) {

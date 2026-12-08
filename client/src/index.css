@@ -46,6 +46,19 @@
 
   --shadow-card: 0 1px 2px rgb(23 35 27 / 0.06), 0 4px 12px rgb(23 35 27 / 0.06);
   --shadow-raised: 0 12px 32px -6px rgb(0 56 28 / 0.18);
+
+  /* Menus drop in; a newly chosen queue fades in */
+  --animate-pop-in: pop-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-fade-in: fade-in 280ms ease-out;
+  --ease-glide: cubic-bezier(0.3, 0.9, 0.3, 1);
+  @keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+  @keyframes fade-in { from { opacity: 0; transform: translateY(8px); } }
+}
+
+/* Rows of tabs that scroll sideways on small screens, without a scrollbar line under them */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 }
 
 html {

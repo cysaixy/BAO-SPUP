@@ -4,8 +4,12 @@ import { api, setStaffSession, staffSession } from '../../api.js';
 import { MenuItem, MenuSeparator, NavItem, StaffBar, UserMenu } from '../../components/Brand.jsx';
 import ChangePassword from '../../components/ChangePassword.jsx';
 import Icon from '../../components/Icon.jsx';
+import SegmentThumb from '../../components/SegmentThumb.jsx';
 
-const TABS = [['reports', 'Reports', 'chart'], ['services', 'Services', 'layers'], ['staff', 'Staff accounts', 'users'], ['settings', 'Office settings', 'sliders']];
+// [id, label, icon, shorter label for phones]
+const TABS = [['reports', 'Reports', 'chart', 'Reports'], ['services', 'Services', 'layers', 'Services'], ['staff', 'Staff accounts', 'users', 'Staff'], ['settings', 'Office settings', 'sliders', 'Settings']];
+// Report periods: [id, label, shorter label for phones]
+const PERIODS = [['today', 'Today', 'Today'], ['week', 'This week', 'Week'], ['month', 'This month', 'Month'], ['custom', 'Custom', 'Custom']];
 const SCREENS = [['/display', 'TV display', 'monitor'], ['/qr', 'QR poster', 'qr'], ['/help#admin', 'Admin guide', 'help']];
 const input = 'input input-sm';
 const labelCls = 'block text-sm font-semibold text-ink-900 [&>input]:mt-1.5 [&>select]:mt-1.5';
@@ -35,12 +39,14 @@ export default function AdminPage() {
     unsaved.current = false;
     setTab(t); setNotice(''); window.history.replaceState(null, '', `#${t}`);
   };
-  const tabButton = (id, label, icon, side) => (
+  // Side list on large screens; on phones an icon over a short label in four equal columns, on tablets one row
+  const tabButton = (id, label, icon, side, short = label) => (
     <button key={id} type="button" onClick={() => go(id)} aria-current={tab === id ? 'page' : undefined}
       className={side
-        ? `flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold ${tab === id ? 'bg-brand-50 text-brand-700' : 'text-ink-600 hover:bg-ink-50 hover:text-ink-900'}`
-        : `flex shrink-0 cursor-pointer items-center gap-2 border-b-[3px] px-3.5 pt-3.5 pb-3 text-[15px] font-semibold ${tab === id ? 'border-brand-700 text-brand-700' : 'border-transparent text-ink-600 hover:text-ink-900'}`}>
-      <Icon name={icon} size={side ? 19 : 18} />{label}
+        ? `flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold transition-colors ${tab === id ? 'bg-brand-50 text-brand-700' : 'text-ink-600 hover:bg-ink-50 hover:text-ink-900'}`
+        : `flex min-w-0 cursor-pointer flex-col items-center gap-1 border-b-[3px] px-1 pt-2.5 pb-2 text-xs font-semibold transition-colors focus-visible:bg-ink-50 focus-visible:outline-none sm:shrink-0 sm:flex-row sm:gap-2 sm:px-3.5 sm:pt-3.5 sm:pb-3 sm:text-[15px] ${tab === id ? 'border-brand-700 text-brand-700' : 'border-transparent text-ink-600 hover:text-ink-900'}`}>
+      <Icon name={icon} size={side ? 19 : 18} />
+      {side ? label : <><span className="max-w-full truncate sm:hidden">{short}</span><span className="max-sm:hidden">{label}</span></>}
     </button>
   );
 
@@ -59,7 +65,7 @@ export default function AdminPage() {
       </StaffBar>
 
       <nav className="border-b border-ink-200 bg-white lg:hidden print:hidden" aria-label="Admin sections">
-        <div className="safe-x mx-auto flex max-w-7xl gap-1 overflow-x-auto">{TABS.map(([id, label, icon]) => tabButton(id, label, icon, false))}</div>
+        <div className="safe-x no-scrollbar mx-auto grid max-w-7xl grid-cols-4 sm:flex sm:gap-1 sm:overflow-x-auto">{TABS.map(([id, label, icon, short]) => tabButton(id, label, icon, false, short))}</div>
       </nav>
 
       <div className="safe-x mx-auto max-w-7xl lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
@@ -77,10 +83,13 @@ export default function AdminPage() {
         </aside>
         <main className="min-w-0 space-y-6 py-6 sm:py-7">
           {notice && <p role="status" className="notice notice-info text-sm"><Icon name="check" size={18} /><span>{notice}</span></p>}
-          {tab === 'reports' && <Reports />}
-          {tab === 'services' && <Services />}
-          {tab === 'staff' && <Staff />}
-          {tab === 'settings' && <Settings onDirty={(d) => { unsaved.current = d; }} />}
+          {/* A new key per section, so switching sections fades in */}
+          <div key={tab} className="space-y-6 motion-safe:animate-fade-in">
+            {tab === 'reports' && <Reports />}
+            {tab === 'services' && <Services />}
+            {tab === 'staff' && <Staff />}
+            {tab === 'settings' && <Settings onDirty={(d) => { unsaved.current = d; }} />}
+          </div>
         </main>
       </div>
 
@@ -183,21 +192,32 @@ function Reports() {
       <PageTitle title="Reports" sub={label} />
 
       <div className="card flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-3 print:hidden">
-        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-          <div className="grid w-full grid-cols-4 gap-1 rounded-xl bg-ink-100 p-1 sm:flex sm:w-auto">
-            {[['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['custom', 'Custom']].map(([k, l]) => (
+        <div className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-3 sm:w-auto">
+          {/* Equal columns with a sliding white pill; phones show "Week" and "Month" so every label fits */}
+          <div className="relative grid w-full grid-cols-4 gap-1 rounded-xl bg-ink-100 p-1 sm:w-auto">
+            <SegmentThumb index={PERIODS.findIndex(([k]) => k === active)} count={PERIODS.length} />
+            {PERIODS.map(([k, l, short]) => (
               <button key={k} type="button" aria-pressed={active === k}
                 onClick={() => (k === 'custom' ? pickFrom() : setRange(RANGES[k]()))}
-                className={`cursor-pointer rounded-[9px] px-1 py-2 text-[13px] font-semibold whitespace-nowrap sm:px-3 sm:text-sm ${active === k ? 'bg-white text-brand-700 shadow-card' : 'text-ink-600 hover:text-ink-900'}`}>{l}</button>
+                className={`relative min-w-0 cursor-pointer rounded-[9px] px-1 py-2 text-[13px] font-semibold whitespace-nowrap transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:outline-none sm:px-3.5 sm:text-sm ${active === k ? 'text-brand-700' : 'text-ink-600 hover:text-ink-900'}`}>
+                <span className="sm:hidden">{short}</span><span className="max-sm:hidden">{l}</span>
+              </button>
             ))}
           </div>
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <input ref={fromInput} type="date" aria-label="From" value={from} max={to} onChange={(e) => setRange([e.target.value, to < e.target.value ? e.target.value : to])} className={`${input} min-w-0 flex-1 sm:w-40 sm:flex-none`} />
-            <span className="text-sm text-ink-600">to</span>
-            <input type="date" aria-label="To" value={to} min={from} onChange={(e) => setRange([from, e.target.value])} className={`${input} min-w-0 flex-1 sm:w-40 sm:flex-none`} />
+          {/* Phones: From and To side by side with small labels (one under the other on the narrowest phones); wider: "from to" in a row */}
+          <div className="grid w-full grid-cols-2 gap-2 max-[22.5rem]:grid-cols-1 sm:flex sm:w-auto sm:items-center">
+            <label className="min-w-0">
+              <span className="mb-1 block text-xs font-semibold text-ink-600 sm:sr-only">From</span>
+              <input ref={fromInput} type="date" value={from} max={to} onChange={(e) => setRange([e.target.value, to < e.target.value ? e.target.value : to])} className={`${input} min-w-0 px-2.5 sm:w-40 sm:px-3`} />
+            </label>
+            <span className="text-sm text-ink-600 max-sm:hidden" aria-hidden>to</span>
+            <label className="min-w-0">
+              <span className="mb-1 block text-xs font-semibold text-ink-600 sm:sr-only">To</span>
+              <input type="date" value={to} min={from} onChange={(e) => setRange([from, e.target.value])} className={`${input} min-w-0 px-2.5 sm:w-40 sm:px-3`} />
+            </label>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           {r && <button type="button" onClick={exportCsv} className="btn btn-secondary btn-md"><Icon name="download" size={18} />Export CSV</button>}
           <button type="button" onClick={() => window.print()} className="btn btn-neutral btn-md"><Icon name="printer" size={18} />Print</button>
         </div>

@@ -5,6 +5,7 @@ import { LiveBadge, MenuItem, MenuSeparator, NavItem, StaffBar, UserMenu } from 
 import ChangePassword from '../../components/ChangePassword.jsx';
 import Icon from '../../components/Icon.jsx';
 import SegmentThumb from '../../components/SegmentThumb.jsx';
+import { nameOnly } from '../../inputs.js';
 import { useLive } from '../../live.js';
 
 const CLIENT_LABEL = { student: 'Student / Parent', employee: 'Employee', visitor: 'Visitor' };
@@ -485,7 +486,7 @@ function WalkInForm({ busy, onSubmit, departments, priorityEnabled }) {
         <option value="employee">Employee</option>
         <option value="visitor">Visitor / Supplier</option>
       </select>
-      <input required placeholder="Name" aria-label="Name" value={f.clientName} onChange={(e) => setF({ ...f, clientName: e.target.value })} className="input input-sm" />
+      <input required placeholder="Name" aria-label="Name" value={f.clientName} onChange={(e) => setF({ ...f, clientName: nameOnly(e.target.value) })} className="input input-sm" autoCapitalize="words" />
       <input placeholder="ID number (optional)" aria-label="ID number" value={f.clientIdNo} onChange={(e) => setF({ ...f, clientIdNo: e.target.value })} className="input input-sm" />
       {departments && (
         <select required aria-label="Department" value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })} className="input input-sm">

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, saveTicket, savedTickets } from '../api.js';
 import { AppBar, BrandFooter, HelpLink } from '../components/Brand.jsx';
 import Icon from '../components/Icon.jsx';
+import { mobileOnly, nameOnly } from '../inputs.js';
 import { useLive } from '../live.js';
 
 const CLIENT_TYPES = [
@@ -43,7 +44,11 @@ export default function TakeNumber() {
     return () => clearInterval(id);
   }, [loadWaiting, connected]);
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  // `clean` drops characters a field doesn't allow (letters only in the name, digits only in the mobile number)
+  const set = (k, clean = (v) => v) => (e) => {
+    const v = clean(e.target.value);
+    setForm((f) => ({ ...f, [k]: v }));
+  };
   const type = CLIENT_TYPES.find((t) => t.value === form.clientType);
   const service = services?.find((s) => String(s.id) === form.serviceId);
   const totalWaiting = (services ?? []).reduce((n, s) => n + (waiting[s.id] ?? 0), 0);
@@ -184,7 +189,8 @@ export default function TakeNumber() {
             <legend className="section-title">Your details</legend>
             <label className="block">
               <span className="field-label">Full name</span>
-              <input required value={form.clientName} onChange={set('clientName')} className="input" autoComplete="name" placeholder="e.g. Juan Dela Cruz" />
+              <input required value={form.clientName} onChange={set('clientName', nameOnly)} className="input" autoComplete="name" autoCapitalize="words"
+                pattern=".*\p{L}.*" title="Letters only, like Juan Dela Cruz" placeholder="e.g. Juan Dela Cruz" />
             </label>
             {type.idLabel ? (
               <label className="block">
@@ -195,8 +201,9 @@ export default function TakeNumber() {
             ) : (
               <label className="block">
                 <span className="field-label">Mobile number</span>
-                <input required type="tel" value={form.contactNo} onChange={set('contactNo')} className="input" autoComplete="tel" placeholder="09XX XXX XXXX" />
-                <span className="hint block">Staff call this number if they need to reach you.</span>
+                <input required type="tel" inputMode="numeric" value={form.contactNo} onChange={set('contactNo', mobileOnly)} className="input" autoComplete="tel"
+                  pattern="09[0-9]{9}" title="11 digits starting with 09, like 09171234567" placeholder="e.g. 09171234567" />
+                <span className="hint block">11 digits, starting with 09. Staff call this number if they need to reach you.</span>
               </label>
             )}
           </fieldset>

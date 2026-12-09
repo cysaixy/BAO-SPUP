@@ -2,11 +2,11 @@
 // Each group uses its own temporary service so queue order is predictable.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { api, pool, setupFixture } from './helpers.js';
+import { api, letters, pool, setupFixture } from './helpers.js';
 
 let pr, dp, ot;
 let savedSettings;
-const person = (n) => ({ clientType: 'student', clientName: `Feature ${n}`, clientIdNo: `ZZFEAT-${n}-${Date.now()}` });
+const person = (n) => ({ clientType: 'student', clientName: `Feature ${letters(n)}`, clientIdNo: `ZZFEAT-${n}-${Date.now()}` });
 const take = (fx, body) => api('/tickets', { method: 'POST', body: { ...body, serviceId: fx.serviceId } });
 
 before(async () => {

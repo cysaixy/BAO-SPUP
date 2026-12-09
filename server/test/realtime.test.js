@@ -26,17 +26,17 @@ test('new ticket updates the staff screen and the TV', async () => {
   const gotStaff = waitFor(staff, 'queue:updated');
   const gotTv = waitFor(tv, 'queue:updated');
   const t0 = Date.now();
-  await api('/tickets', { method: 'POST', body: { clientType: 'student', clientName: 'Live 1', clientIdNo: `LIVE-1-${Date.now()}`, serviceId: fx.serviceId } });
+  await api('/tickets', { method: 'POST', body: { clientType: 'student', clientName: 'Live One', clientIdNo: `LIVE-1-${Date.now()}`, serviceId: fx.serviceId } });
   await Promise.all([gotStaff, gotTv]);
   assert.ok(Date.now() - t0 < 2000, 'updates must arrive within 2 seconds (non-functional requirement)');
 });
 
 test('calling a number tells that client and the TV', async () => {
-  const r = await api('/tickets', { method: 'POST', body: { clientType: 'student', clientName: 'Live 2', clientIdNo: `LIVE-2-${Date.now()}`, serviceId: fx.serviceId } });
+  const r = await api('/tickets', { method: 'POST', body: { clientType: 'student', clientName: 'Live Two', clientIdNo: `LIVE-2-${Date.now()}`, serviceId: fx.serviceId } });
   const phone = await connect({ ticketCode: r.data.code });
   const tv = await connect({ display: true });
   const tvCall = waitFor(tv, 'ticket:called');
-  // Serve the first client, then call the next one (Live 2)
+  // Serve the first client, then call the next one (Live Two)
   const first = await api('/staff/call-next', { method: 'POST', token: fx.staffToken });
   await api(`/staff/tickets/${first.data.current.id}`, { method: 'PATCH', token: fx.staffToken, body: { action: 'serve' } });
   await tvCall; // first call reached the TV

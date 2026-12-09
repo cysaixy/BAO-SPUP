@@ -7,6 +7,9 @@ import { pool } from '../src/db/pool.js';
 export const BASE = process.env.TEST_API_URL || `http://localhost:${process.env.PORT || 4000}/api`;
 export { pool };
 
+/** 12 → "BC": client names may only have letters, so numbered test clients spell their number in letters. */
+export const letters = (n) => String(n).replace(/\d/g, (d) => 'ABCDEFGHIJ'[d]);
+
 export async function api(path, { method = 'GET', body, token } = {}) {
   const res = await fetch(`${BASE}${path}`, {
     method,

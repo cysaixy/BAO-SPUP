@@ -1,10 +1,10 @@
 // API tests. Start the server first (npm run dev), then: npm test
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { api, pool, setupFixture } from './helpers.js';
+import { api, letters, pool, setupFixture } from './helpers.js';
 
 let fx;
-const student = (n) => ({ clientType: 'student', clientName: `Test Student ${n}`, clientIdNo: `ZZTEST-${n}-${Date.now()}` });
+const student = (n) => ({ clientType: 'student', clientName: `Test Student ${letters(n)}`, clientIdNo: `ZZTEST-${n}-${Date.now()}` });
 
 before(async () => { fx = await setupFixture('Y'); });
 after(async () => { await fx.cleanup(); await pool.end(); });
@@ -34,9 +34,13 @@ test('one active ticket per person per service', async () => {
 test('input validation', async () => {
   const noName = await api('/tickets', { method: 'POST', body: { clientType: 'student', clientIdNo: 'X', serviceId: fx.serviceId } });
   assert.equal(noName.status, 400);
+  const digitsInName = await api('/tickets', { method: 'POST', body: { clientType: 'student', clientName: '1111', clientIdNo: 'X', serviceId: fx.serviceId } });
+  assert.equal(digitsInName.status, 400);
+  const symbolsInName = await api('/tickets', { method: 'POST', body: { clientType: 'student', clientName: 'Juan <b>', clientIdNo: 'X', serviceId: fx.serviceId } });
+  assert.equal(symbolsInName.status, 400);
   const badPhone = await api('/tickets', { method: 'POST', body: { clientType: 'visitor', clientName: 'V', contactNo: '123', serviceId: fx.serviceId } });
   assert.equal(badPhone.status, 400);
-  const okPhone = await api('/tickets', { method: 'POST', body: { clientType: 'visitor', clientName: 'V', contactNo: '0917 123 4567', serviceId: fx.serviceId } });
+  const okPhone = await api('/tickets', { method: 'POST', body: { clientType: 'visitor', clientName: "Ma. Niño O'Neil-Peña", contactNo: '0917 123 4567', serviceId: fx.serviceId } });
   assert.equal(okPhone.status, 201);
 });
 

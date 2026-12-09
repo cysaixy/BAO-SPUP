@@ -4,7 +4,7 @@ import { requireAuth } from '../lib/auth.js';
 import { createTicket, formatNumber, httpError, QUEUE_ORDER, withTx } from '../lib/queue.js';
 import { queueChanged, ticketCalled, ticketTransferred } from '../lib/realtime.js';
 import { getSettings } from '../lib/settings.js';
-import { checkDepartment } from './tickets.js';
+import { checkDepartment, checkName } from './tickets.js';
 
 export const staffRouter = Router();
 staffRouter.use(requireAuth('staff', 'admin'));
@@ -188,7 +188,7 @@ staffRouter.post('/walk-in', async (req, res) => {
   const serviceId = serviceOf(req);
   const clientType = ['student', 'employee', 'visitor'].includes(b.clientType) ? b.clientType : 'visitor';
   const clientName = String(b.clientName ?? '').trim().slice(0, 100);
-  if (!clientName) throw httpError(400, 'Name is required');
+  checkName(clientName);
   const settings = await getSettings();
   const department = await checkDepartment(serviceId, String(b.department ?? '').trim(), settings);
   const code = await createTicket({

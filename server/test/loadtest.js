@@ -1,7 +1,7 @@
 // Peak-day load test: many clients take a number at the same moment.
 // Checks that every ticket gets a unique, consecutive number and reports response times.
 // Start the server first (npm run dev), then: npm run loadtest -- 200
-import { api, pool, setupFixture } from './helpers.js';
+import { api, letters, pool, setupFixture } from './helpers.js';
 
 const N = Number(process.argv[2]) || 150;
 const fx = await setupFixture('Z');
@@ -13,7 +13,7 @@ const results = await Promise.all(Array.from({ length: N }, async (_, i) => {
   const t0 = performance.now();
   const r = await api('/tickets', {
     method: 'POST',
-    body: { clientType: 'student', clientName: `Load ${i}`, clientIdNo: `LOAD-${i}-${Date.now()}`, serviceId: fx.serviceId },
+    body: { clientType: 'student', clientName: `Load ${letters(i)}`, clientIdNo: `LOAD-${i}-${Date.now()}`, serviceId: fx.serviceId },
   });
   times.push(performance.now() - t0);
   return r;

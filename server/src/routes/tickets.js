@@ -11,6 +11,14 @@ const CLIENT_TYPES = ['student', 'employee', 'visitor'];
 const clean = (v, max = 100) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const publicView = ({ id, ...rest }) => rest;
 
+// Client names: letters (ñ and accents included), spaces and . - ' as in "Ma. Cruz-O'Neil"; at least one letter.
+// Same rule as the client's nameOnly() in client/src/inputs.js.
+const NAME_RE = /^[\p{L}\p{M} .'’-]*\p{L}[\p{L}\p{M} .'’-]*$/u;
+export function checkName(name) {
+  if (!name) throw httpError(400, 'Name is required');
+  if (!NAME_RE.test(name)) throw httpError(400, 'Name can only have letters, with no numbers or symbols');
+}
+
 // POST /api/tickets — create a ticket (opened from the fixed QR poster)
 ticketsRouter.post('/', async (req, res) => {
   const b = req.body ?? {};
@@ -23,7 +31,7 @@ ticketsRouter.post('/', async (req, res) => {
 
   if (!CLIENT_TYPES.includes(clientType)) throw httpError(400, 'Choose student, employee or visitor');
   if (!Number.isInteger(serviceId)) throw httpError(400, 'Choose a service');
-  if (!clientName) throw httpError(400, 'Name is required');
+  checkName(clientName);
   if (clientType !== 'visitor' && !clientIdNo) throw httpError(400, 'ID number is required');
   if (clientType === 'visitor' && !/^(\+63|0)9\d{9}$/.test(contactNo.replace(/[\s-]/g, ''))) {
     throw httpError(400, 'Enter a valid mobile number (09XXXXXXXXX)');

@@ -5,6 +5,8 @@
    short: phones held sideways, where height is scarce. */
 @custom-variant fit (@media (min-width: 40rem) and (min-height: 36rem));
 @custom-variant short (@media (max-height: 30rem));
+/* compact: small phones (and phones on their side), where a full-screen view needs to shrink to fit */
+@custom-variant compact (@media (max-height: 42rem));
 
 /* SPUP theme, matched to spup.edu.ph: Paulinian green, SPUP gold, blackletter university name.
    Same tokens as the Figma file "BAO Queue · SPUP UI Redesign" and design/bao-redesign.html. */
@@ -53,6 +55,17 @@
   --ease-glide: cubic-bezier(0.3, 0.9, 0.3, 1);
   @keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
   @keyframes fade-in { from { opacity: 0; transform: translateY(8px); } }
+
+  /* "It's your turn": gold rings ripple out from the number, and the bell rings now and then */
+  --animate-ripple: ripple 2.4s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+  --animate-ripple-late: ripple 2.4s cubic-bezier(0.2, 0.6, 0.35, 1) 1.2s infinite;
+  --animate-ring: ring 2.6s ease-in-out infinite;
+  @keyframes ripple { from { transform: scale(0.84); opacity: 0.9; } to { transform: scale(1.14); opacity: 0; } }
+  @keyframes ring {
+    0%, 50%, 100% { transform: rotate(0); }
+    8%, 24%, 40% { transform: rotate(14deg); }
+    16%, 32% { transform: rotate(-14deg); }
+  }
 }
 
 /* Rows of tabs that scroll sideways on small screens, without a scrollbar line under them */

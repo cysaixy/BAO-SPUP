@@ -184,27 +184,50 @@ function YourTurn({ t, grace }) {
   return (
     <div className="flex min-h-dvh flex-col overflow-hidden bg-brand-800 text-white supports-[overflow:clip]:overflow-clip">
       <AppBar />
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center px-6 pt-10 pb-8 text-center" aria-live="assertive">
-        <span className="pill bg-gold-400 px-3.5 py-1.5 text-sm text-brand-900"><Icon name="bell" size={16} />It's your turn</span>
-        <div className="relative mt-7 flex size-65 items-center justify-center rounded-full bg-gold-400/10 min-[380px]:size-71.5">
-          <span className="absolute inset-0 rounded-full bg-gold-400/15 motion-safe:animate-ping [animation-duration:2s]" aria-hidden />
-          <div className="relative flex size-54 items-center justify-center rounded-full bg-gold-400/15 min-[380px]:size-60">
-            <div className="flex size-44.5 items-center justify-center rounded-full bg-white shadow-[0_12px_32px_rgb(0_0_0/0.25)] min-[380px]:size-49">
-              <span className="font-display text-[52px] leading-none font-extrabold tracking-tight text-brand-700 min-[380px]:text-[58px]">{t.number}</span>
-            </div>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center px-5 pt-7 pb-7 text-center compact:pt-5 compact:pb-5" aria-live="assertive">
+        <span className="pill bg-gold-400 px-4 py-1.5 text-[15px] text-brand-900 shadow-[0_6px_20px_rgb(254_204_7/0.28)]">
+          <Icon name="bell" size={17} strokeWidth={2.25} className="origin-top motion-safe:animate-ring" />It's your turn
+        </span>
+
+        {/* The number on a white disc with a gold rim; gold rings ripple out to show it's being called */}
+        <div className="relative mt-7 grid size-60 place-items-center min-[380px]:size-66 compact:mt-5 compact:size-52">
+          <span aria-hidden className="absolute -inset-14 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.1),transparent)]" />
+          <span aria-hidden className="absolute inset-0 rounded-full border-2 border-gold-400 opacity-0 motion-safe:animate-ripple" />
+          <span aria-hidden className="absolute inset-0 rounded-full border-2 border-gold-400 opacity-0 motion-safe:animate-ripple-late" />
+          <div className="relative flex size-48 flex-col items-center justify-center rounded-full bg-white shadow-[0_16px_40px_rgb(0_0_0/0.3)] ring-6 ring-gold-400 min-[380px]:size-52 compact:size-42">
+            <span className="over text-[11px] text-ink-600">Your number</span>
+            <span className="mt-1.5 font-display text-[50px] leading-none font-extrabold tracking-tight text-brand-800 min-[380px]:text-[56px] compact:text-[44px]">{t.number}</span>
           </div>
         </div>
-        <p className="over mt-7 text-sm tracking-[0.12em] text-white/70">Please go to</p>
-        <p className="mt-2 font-display text-[44px] leading-12 font-extrabold text-gold-400">{t.windowNo ? `Window ${t.windowNo}` : 'the BAO'}</p>
-        <p className="mt-1.5 font-semibold text-white/90">{t.service}</p>
-        {t.transactionType && <p className="text-white/75">{t.transactionType}</p>}
-        {t.isPriority && <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-gold-400"><Icon name="priority" size={16} />Priority lane: have your senior citizen or PWD ID ready</p>}
-        <p className="mt-7 flex items-start gap-3 rounded-2xl border border-white/15 bg-white/8 px-4 py-3.5 text-left">
-          <Icon name="clock" className="mt-0.5 text-gold-400" />
-          <span>Go to the Business Affairs Office now. We hold your number for <b className="font-semibold">{grace} minutes</b>.</span>
+
+        <p className="over mt-8 text-[13px] tracking-[0.14em] text-white/65 compact:mt-6">Please go to</p>
+        <p className={`mt-1.5 font-display font-extrabold text-balance text-gold-400 ${t.windowNo ? 'text-5xl leading-13' : 'text-[30px] leading-9 min-[380px]:text-[34px] min-[380px]:leading-10'}`}>
+          {t.windowNo ? `Window ${t.windowNo}` : 'the BAO counter'}
         </p>
+
+        <div className="mt-6 w-full divide-y divide-white/10 compact:mt-5 overflow-hidden rounded-2xl border border-white/12 bg-white/6 text-left">
+          <TurnRow icon="layers">
+            <b className="block font-semibold">{t.service}</b>
+            {t.transactionType && <span className="block text-white/75">{t.transactionType}</span>}
+            {t.department && <span className="block text-white/75">{t.department}</span>}
+          </TurnRow>
+          {t.isPriority && <TurnRow icon="priority">Priority lane. Have your senior citizen or PWD ID ready.</TurnRow>}
+          <TurnRow icon="clock">Please come now. We hold your number for <b className="font-bold whitespace-nowrap text-gold-400">{grace} minutes</b>.</TurnRow>
+        </div>
       </main>
-      <p className="border-t border-white/10 bg-brand-900 px-4 pt-4.5 pb-[calc(1.125rem+env(safe-area-inset-bottom))] text-center text-sm text-white/80">Show this screen to the staff at the counter</p>
+      <p className="flex items-center justify-center gap-2.5 border-t border-white/10 bg-brand-900 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-[15px] font-semibold">
+        <Icon name="smartphone" size={20} className="shrink-0 text-gold-400" />Show this screen at the counter
+      </p>
+    </div>
+  );
+}
+
+/** One line of the "it's your turn" details card: a gold icon and its text. */
+function TurnRow({ icon, children }) {
+  return (
+    <div className="flex items-start gap-3 px-4 py-3.5 text-[15px] leading-5.5">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-gold-400"><Icon name={icon} size={18} /></span>
+      <p className="min-w-0 flex-1 pt-1.25">{children}</p>
     </div>
   );
 }

@@ -179,54 +179,57 @@ export default function TicketPage() {
   );
 }
 
-/** Full-screen "it's your turn" view. */
+/** Full-screen "it's your turn" view: a gold panel with the number, then where to go. */
 function YourTurn({ t, grace }) {
   return (
-    <div className="flex min-h-dvh flex-col overflow-hidden bg-brand-800 text-white supports-[overflow:clip]:overflow-clip">
+    <div className="flex min-h-dvh flex-col overflow-hidden bg-ink-50 supports-[overflow:clip]:overflow-clip">
       <AppBar />
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center px-5 pt-7 pb-7 text-center compact:pt-5 compact:pb-5" aria-live="assertive">
-        <span className="pill bg-gold-400 px-4 py-1.5 text-[15px] text-brand-900 shadow-[0_6px_20px_rgb(254_204_7/0.28)]">
-          <Icon name="bell" size={17} strokeWidth={2.25} className="origin-top motion-safe:animate-ring" />It's your turn
-        </span>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col text-center" aria-live="assertive">
+        {/* Gold panel: the number on a white disc with a green rim; green rings ripple out to show it's being called */}
+        <section className="flex flex-col items-center rounded-b-[28px] bg-gold-400 px-5 pt-6 pb-8 compact:pt-4 compact:pb-6">
+          <span className="pill bg-brand-800 px-4 py-1.5 text-[15px] text-white shadow-[0_6px_18px_rgb(0_56_28/0.25)]">
+            <Icon name="bell" size={17} strokeWidth={2.25} className="origin-top text-gold-400 motion-safe:animate-ring" />It's your turn
+          </span>
+          <div className="relative mt-6 grid size-60 place-items-center min-[380px]:size-66 compact:mt-4 compact:size-52">
+            <span aria-hidden className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.5),transparent)]" />
+            <span aria-hidden className="absolute inset-0 rounded-full border-2 border-brand-800/60 opacity-0 motion-safe:animate-ripple" />
+            <span aria-hidden className="absolute inset-0 rounded-full border-2 border-brand-800/60 opacity-0 motion-safe:animate-ripple-late" />
+            <div className="relative flex size-48 flex-col items-center justify-center rounded-full bg-white shadow-[0_14px_34px_rgb(107_86_0/0.35)] ring-6 ring-brand-800 min-[380px]:size-52 compact:size-42">
+              <span className="over text-[11px] text-ink-600">Your number</span>
+              <span className="mt-1.5 font-display text-[50px] leading-none font-extrabold tracking-tight text-brand-800 min-[380px]:text-[56px] compact:text-[44px]">{t.number}</span>
+            </div>
+          </div>
+        </section>
 
-        {/* The number on a white disc with a gold rim; gold rings ripple out to show it's being called */}
-        <div className="relative mt-7 grid size-60 place-items-center min-[380px]:size-66 compact:mt-5 compact:size-52">
-          <span aria-hidden className="absolute -inset-14 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.1),transparent)]" />
-          <span aria-hidden className="absolute inset-0 rounded-full border-2 border-gold-400 opacity-0 motion-safe:animate-ripple" />
-          <span aria-hidden className="absolute inset-0 rounded-full border-2 border-gold-400 opacity-0 motion-safe:animate-ripple-late" />
-          <div className="relative flex size-48 flex-col items-center justify-center rounded-full bg-white shadow-[0_16px_40px_rgb(0_0_0/0.3)] ring-6 ring-gold-400 min-[380px]:size-52 compact:size-42">
-            <span className="over text-[11px] text-ink-600">Your number</span>
-            <span className="mt-1.5 font-display text-[50px] leading-none font-extrabold tracking-tight text-brand-800 min-[380px]:text-[56px] compact:text-[44px]">{t.number}</span>
+        <div className="flex flex-col items-center px-5 pt-7 pb-7 compact:pt-5 compact:pb-5">
+          <p className="over text-[13px] tracking-[0.14em] text-ink-600">Please go to</p>
+          <p className={`mt-1.5 font-display font-extrabold text-balance text-brand-700 ${t.windowNo ? 'text-5xl leading-13' : 'text-[30px] leading-9 min-[380px]:text-[34px] min-[380px]:leading-10'}`}>
+            {t.windowNo ? `Window ${t.windowNo}` : 'the BAO counter'}
+          </p>
+
+          <div className="card mt-5 w-full divide-y divide-ink-200 overflow-hidden text-left shadow-card compact:mt-4">
+            <TurnRow icon="layers">
+              <b className="block font-semibold">{t.service}</b>
+              {t.transactionType && <span className="block text-ink-600">{t.transactionType}</span>}
+              {t.department && <span className="block text-ink-600">{t.department}</span>}
+            </TurnRow>
+            {t.isPriority && <TurnRow icon="priority" gold>Priority lane. Have your senior citizen or PWD ID ready.</TurnRow>}
+            <TurnRow icon="clock">Please come now. We hold your number for <b className="font-bold whitespace-nowrap text-brand-700">{grace} minutes</b>.</TurnRow>
           </div>
         </div>
-
-        <p className="over mt-8 text-[13px] tracking-[0.14em] text-white/65 compact:mt-6">Please go to</p>
-        <p className={`mt-1.5 font-display font-extrabold text-balance text-gold-400 ${t.windowNo ? 'text-5xl leading-13' : 'text-[30px] leading-9 min-[380px]:text-[34px] min-[380px]:leading-10'}`}>
-          {t.windowNo ? `Window ${t.windowNo}` : 'the BAO counter'}
-        </p>
-
-        <div className="mt-6 w-full divide-y divide-white/10 compact:mt-5 overflow-hidden rounded-2xl border border-white/12 bg-white/6 text-left">
-          <TurnRow icon="layers">
-            <b className="block font-semibold">{t.service}</b>
-            {t.transactionType && <span className="block text-white/75">{t.transactionType}</span>}
-            {t.department && <span className="block text-white/75">{t.department}</span>}
-          </TurnRow>
-          {t.isPriority && <TurnRow icon="priority">Priority lane. Have your senior citizen or PWD ID ready.</TurnRow>}
-          <TurnRow icon="clock">Please come now. We hold your number for <b className="font-bold whitespace-nowrap text-gold-400">{grace} minutes</b>.</TurnRow>
-        </div>
       </main>
-      <p className="flex items-center justify-center gap-2.5 border-t border-white/10 bg-brand-900 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-[15px] font-semibold">
+      <p className="flex items-center justify-center gap-2.5 bg-brand-800 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-[15px] font-semibold text-white">
         <Icon name="smartphone" size={20} className="shrink-0 text-gold-400" />Show this screen at the counter
       </p>
     </div>
   );
 }
 
-/** One line of the "it's your turn" details card: a gold icon and its text. */
-function TurnRow({ icon, children }) {
+/** One line of the "it's your turn" details card: a tinted icon and its text. */
+function TurnRow({ icon, gold = false, children }) {
   return (
-    <div className="flex items-start gap-3 px-4 py-3.5 text-[15px] leading-5.5">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-gold-400"><Icon name={icon} size={18} /></span>
+    <div className="flex items-start gap-3 px-4 py-3.5 text-[15px] leading-5.5 text-ink-900">
+      <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${gold ? 'bg-gold-100 text-gold-800' : 'bg-brand-50 text-brand-700'}`}><Icon name={icon} size={18} /></span>
       <p className="min-w-0 flex-1 pt-1.25">{children}</p>
     </div>
   );
